@@ -1,0 +1,12 @@
+7977-
+7978: *INFO in checkimpacts: due to impact rules the
+7979-       maximum allowed time increment has been
+7980-       changed to   4.6999999999999993E-004
+7981: *INFO in checkimpacts: due to impact rules the
+7982-       maximum allowed time increment has been
+7983-       changed to   4.6999999999999993E-004
+7984: *INFO in checkimpacts: due to impact rules the
+7985-       maximum allowed time increment has been
+7986-       changed to   4.6999999999999993E-004
+7987: *INFO in checkimpacts: due to impact rules the
+7988-       maximum allowed time increment has been

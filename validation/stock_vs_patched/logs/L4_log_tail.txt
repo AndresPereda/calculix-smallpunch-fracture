@@ -1,0 +1,6 @@
+﻿ largest increment of disp= 1.876049e-09
+ largest correction to disp= 1.461490e-31 in node 15 and dof 2
+ too slow convergence; the increment size is decreased to 5.763262e-12
+ the increment is reattempted
+ *ERROR: increment size smaller than minimum
+ best solution and residuals are in the frd file

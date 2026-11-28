@@ -1,0 +1,180 @@
+period 0.1 stroke 3
+elements deleted (unique ids, incl. cut-back attempts): 137
+  inc   193 t 0.08844 frac 0.8844 elem     1  r=0.025 y=0.029 dam 1.000
+  inc   194 t 0.08891 frac 0.8891 elem     9  r=0.075 y=0.029 dam 1.010
+  inc   195 t 0.08938 frac 0.8938 elem    17  r=0.125 y=0.029 dam 1.020
+  inc   196 t 0.08950 frac 0.8950 elem    33  r=0.225 y=0.029 dam 1.020
+  inc   197 t 0.08962 frac 0.8962 elem    25  r=0.175 y=0.029 dam 1.025
+  inc   198 t 0.08979 frac 0.8979 elem    41  r=0.275 y=0.029 dam 1.028
+  inc   199 t 0.08986 frac 0.8986 elem    10  r=0.075 y=0.086 dam 1.032
+  inc   200 t 0.08993 frac 0.8993 elem     2  r=0.025 y=0.086 dam 1.037
+  inc   201 t 0.09003 frac 0.9003 elem    49  r=0.325 y=0.029 dam 1.045
+  inc   202 t 0.09006 frac 0.9006 elem    18  r=0.125 y=0.086 dam 1.043
+  inc   203 t 0.09010 frac 0.9010 elem    57  r=0.375 y=0.029 dam 1.044
+  inc   204 t 0.09016 frac 0.9016 elem    34  r=0.225 y=0.086 dam 1.047
+  inc   205 t 0.09024 frac 0.9024 elem    65  r=0.425 y=0.029 dam 1.057
+  inc   206 t 0.09037 frac 0.9037 elem    11  r=0.075 y=0.144 dam 1.055
+  inc   207 t 0.09041 frac 0.9041 elem    73  r=0.475 y=0.029 dam 1.054
+  inc   208 t 0.09046 frac 0.9046 elem    27  r=0.175 y=0.144 dam 1.043
+  inc   209 t 0.09053 frac 0.9053 elem     3  r=0.025 y=0.144 dam 1.050
+  inc   210 t 0.09064 frac 0.9064 elem    35  r=0.225 y=0.144 dam 1.060
+  inc   211 t 0.09068 frac 0.9068 elem    26  r=0.175 y=0.086 dam 1.067
+  inc   212 t 0.09072 frac 0.9072 elem    19  r=0.125 y=0.144 dam 1.068
+  inc   213 t 0.09078 frac 0.9078 elem    12  r=0.075 y=0.201 dam 1.078
+  inc   214 t 0.09086 frac 0.9086 elem    51  r=0.325 y=0.144 dam 1.070
+  inc   215 t 0.09090 frac 0.9090 elem    50  r=0.325 y=0.086 dam 1.075
+  inc   216 t 0.09093 frac 0.9093 elem    42  r=0.275 y=0.086 dam 1.068
+  inc   217 t 0.09098 frac 0.9098 elem    28  r=0.175 y=0.201 dam 1.079
+  inc   218 t 0.09106 frac 0.9106 elem    20  r=0.125 y=0.201 dam 1.078
+  inc   219 t 0.09117 frac 0.9117 elem    13  r=0.075 y=0.259 dam 1.087
+  inc   220 t 0.09134 frac 0.9134 elem    44  r=0.275 y=0.201 dam 1.080
+  inc   221 t 0.09140 frac 0.9140 elem    36  r=0.225 y=0.201 dam 1.092
+  inc   222 t 0.09147 frac 0.9147 elem     5  r=0.025 y=0.259 dam 1.098
+  inc   223 t 0.09156 frac 0.9156 elem    29  r=0.175 y=0.259 dam 1.098
+  inc   224 t 0.09163 frac 0.9163 elem    21  r=0.125 y=0.259 dam 1.106
+  inc   225 t 0.09171 frac 0.9171 elem    43  r=0.275 y=0.144 dam 1.106
+  inc   226 t 0.09173 frac 0.9173 elem    67  r=0.425 y=0.144 dam 1.088
+  inc   227 t 0.09176 frac 0.9176 elem    90  r=0.575 y=0.086 dam 1.097
+  inc   228 t 0.09180 frac 0.9180 elem    37  r=0.225 y=0.259 dam 1.097
+  inc   229 t 0.09186 frac 0.9186 elem     6  r=0.025 y=0.316 dam 1.102
+  inc   230 t 0.09195 frac 0.9195 elem   288  r=1.775 y=0.431 dam 1.097
+  inc   231 t 0.09198 frac 0.9198 elem    59  r=0.375 y=0.144 dam 1.106
+  inc   232 t 0.09202 frac 0.9202 elem   106  r=0.675 y=0.086 dam 1.088
+  inc   233 t 0.09207 frac 0.9207 elem   287  r=1.775 y=0.374 dam 1.078
+  inc   234 t 0.09209 frac 0.9209 elem    98  r=0.625 y=0.086 dam 1.086
+  inc   235 t 0.09211 frac 0.9211 elem   105  r=0.675 y=0.029 dam 1.090
+  inc   236 t 0.09214 frac 0.9214 elem   303  r=1.875 y=0.374 dam 1.094
+  inc   237 t 0.09218 frac 0.9218 elem    81  r=0.525 y=0.029 dam 1.100
+  inc   238 t 0.09224 frac 0.9224 elem   280  r=1.725 y=0.431 dam 1.108
+  inc   239 t 0.09234 frac 0.9234 elem    75  r=0.475 y=0.144 dam 1.113
+  inc   240 t 0.09238 frac 0.9238 elem    74  r=0.475 y=0.086 dam 1.119
+  inc   241 t 0.09241 frac 0.9241 elem   113  r=0.725 y=0.029 dam 1.108
+  inc   242 t 0.09247 frac 0.9247 elem     4  r=0.025 y=0.201 dam 1.108
+  inc   243 t 0.09255 frac 0.9255 elem    58  r=0.375 y=0.086 dam 1.111
+  inc   244 t 0.09258 frac 0.9258 elem   294  r=1.825 y=0.316 dam 1.111
+  inc   245 t 0.09261 frac 0.9261 elem   302  r=1.875 y=0.316 dam 1.078
+  inc   246 t 0.09266 frac 0.9266 elem   293  r=1.825 y=0.259 dam 1.054
+  inc   247 t 0.09272 frac 0.9272 elem   295  r=1.825 y=0.374 dam 1.066
+  inc   248 t 0.09275 frac 0.9275 elem   286  r=1.775 y=0.316 dam 1.075
+  inc   249 t 0.09278 frac 0.9278 elem   304  r=1.875 y=0.431 dam 1.065
+  inc   250 t 0.09281 frac 0.9281 elem   285  r=1.775 y=0.259 dam 1.070
+  inc   251 t 0.09287 frac 0.9287 elem    82  r=0.525 y=0.086 dam 1.089
+  inc   252 t 0.09289 frac 0.9289 elem   114  r=0.725 y=0.086 dam 1.073
+  inc   253 t 0.09292 frac 0.9292 elem    45  r=0.275 y=0.259 dam 1.065
+  inc   254 t 0.09295 frac 0.9295 elem    97  r=0.625 y=0.029 dam 1.094
+  inc   255 t 0.09300 frac 0.9300 elem    66  r=0.425 y=0.086 dam 1.052
+  inc   256 t 0.09307 frac 0.9307 elem   292  r=1.825 y=0.201 dam 1.029
+  inc   257 t 0.09310 frac 0.9310 elem   122  r=0.775 y=0.086 dam 1.001
+  inc   259 t 0.09317 frac 0.9317 elem   300  r=1.875 y=0.201 dam 1.002
+  inc   260 t 0.09323 frac 0.9323 elem    91  r=0.575 y=0.144 dam 1.065
+  inc   261 t 0.09325 frac 0.9325 elem   121  r=0.775 y=0.029 dam 1.061
+  inc   262 t 0.09328 frac 0.9328 elem    89  r=0.575 y=0.029 dam 1.100
+  inc   263 t 0.09331 frac 0.9331 elem   107  r=0.675 y=0.144 dam 1.013
+  inc   264 t 0.09336 frac 0.9336 elem   129  r=0.825 y=0.029 dam 1.013
+  inc   265 t 0.09344 frac 0.9344 elem    99  r=0.625 y=0.144 dam 1.028
+  inc   266 t 0.09347 frac 0.9347 elem   299  r=1.875 y=0.144 dam 1.001
+  inc   269 t 0.09356 frac 0.9356 elem    83  r=0.525 y=0.144 dam 1.010
+  inc   274 t 0.09378 frac 0.9378 elem    53  r=0.325 y=0.259 dam 1.054
+  inc   276 t 0.09384 frac 0.9384 elem    61  r=0.375 y=0.259 dam 1.044
+  inc   278 t 0.09396 frac 0.9396 elem    60  r=0.375 y=0.201 dam 1.080
+  inc   279 t 0.09399 frac 0.9399 elem    68  r=0.425 y=0.201 dam 1.102
+  inc   280 t 0.09401 frac 0.9401 elem    52  r=0.325 y=0.201 dam 1.080
+  inc   281 t 0.09405 frac 0.9405 elem    14  r=0.075 y=0.316 dam 1.076
+  inc   282 t 0.09411 frac 0.9411 elem    22  r=0.125 y=0.316 dam 1.089
+  inc   283 t 0.09420 frac 0.9420 elem    30  r=0.175 y=0.316 dam 1.084
+  inc   284 t 0.09424 frac 0.9424 elem     7  r=0.025 y=0.374 dam 1.073
+  inc   285 t 0.09427 frac 0.9427 elem     8  r=0.025 y=0.431 dam 1.079
+  inc   286 t 0.09432 frac 0.9432 elem    76  r=0.475 y=0.201 dam 1.059
+  inc   287 t 0.09440 frac 0.9440 elem    15  r=0.075 y=0.374 dam 1.058
+  inc   288 t 0.09442 frac 0.9442 elem    23  r=0.125 y=0.374 dam 1.061
+  inc   289 t 0.09445 frac 0.9445 elem    24  r=0.125 y=0.431 dam 1.007
+  inc   292 t 0.09453 frac 0.9453 elem    16  r=0.075 y=0.431 dam 1.001
+  inc   301 t 0.09500 frac 0.9500 elem   137  r=0.875 y=0.029 dam 1.000
+  inc   311 t 0.09546 frac 0.9546 elem    84  r=0.525 y=0.201 dam 1.059
+  inc   312 t 0.09550 frac 0.9550 elem    46  r=0.275 y=0.316 dam 1.036
+  inc   313 t 0.09556 frac 0.9556 elem    31  r=0.175 y=0.374 dam 1.043
+  inc   314 t 0.09565 frac 0.9565 elem    38  r=0.225 y=0.316 dam 1.086
+  inc   315 t 0.09569 frac 0.9569 elem    54  r=0.325 y=0.316 dam 1.032
+  inc   316 t 0.09572 frac 0.9572 elem    47  r=0.275 y=0.374 dam 1.041
+  inc   317 t 0.09577 frac 0.9577 elem    39  r=0.225 y=0.374 dam 1.047
+  inc   318 t 0.09585 frac 0.9585 elem    62  r=0.375 y=0.316 dam 1.020
+  inc   319 t 0.09597 frac 0.9597 elem    69  r=0.425 y=0.259 dam 1.015
+  inc   320 t 0.09601 frac 0.9601 elem    32  r=0.175 y=0.431 dam 1.016
+  inc   321 t 0.09605 frac 0.9605 elem    48  r=0.275 y=0.431 dam 1.002
+  inc   322 t 0.09612 frac 0.9612 elem    92  r=0.575 y=0.201 dam 1.014
+  inc   323 t 0.09614 frac 0.9614 elem    77  r=0.475 y=0.259 dam 1.033
+  inc   324 t 0.09617 frac 0.9617 elem    55  r=0.325 y=0.374 dam 1.025
+  inc   325 t 0.09621 frac 0.9621 elem    70  r=0.425 y=0.316 dam 1.010
+  inc   326 t 0.09626 frac 0.9626 elem   100  r=0.625 y=0.201 dam 1.004
+  inc   327 t 0.09628 frac 0.9628 elem    40  r=0.225 y=0.431 dam 1.000
+  inc   328 t 0.09630 frac 0.9630 elem    85  r=0.525 y=0.259 dam 1.012
+  inc   329 t 0.09633 frac 0.9633 elem    63  r=0.375 y=0.374 dam 1.002
+  inc   334 t 0.09654 frac 0.9654 elem   115  r=0.725 y=0.144 dam 1.008
+  inc   335 t 0.09660 frac 0.9660 elem   108  r=0.675 y=0.201 dam 1.005
+  inc   338 t 0.09668 frac 0.9668 elem    78  r=0.475 y=0.316 dam 1.001
+  inc   339 t 0.09673 frac 0.9673 elem    71  r=0.425 y=0.374 dam 1.007
+  inc   342 t 0.09696 frac 0.9696 elem    56  r=0.325 y=0.431 dam 1.009
+  inc   351 t 0.09696 frac 0.9696 elem    64  r=0.375 y=0.431 dam 1.001
+  inc   356 t 0.09699 frac 0.9699 elem    93  r=0.575 y=0.259 dam 1.001
+  inc   357 t 0.09700 frac 0.9700 elem    79  r=0.475 y=0.374 dam 1.009
+  inc   358 t 0.09703 frac 0.9703 elem   101  r=0.625 y=0.259 dam 1.003
+  inc   359 t 0.09706 frac 0.9706 elem    86  r=0.525 y=0.316 dam 1.002
+  inc   361 t 0.09709 frac 0.9709 elem    72  r=0.425 y=0.431 dam 1.000
+  inc   362 t 0.09711 frac 0.9711 elem    80  r=0.475 y=0.431 dam 1.003
+  inc   365 t 0.09718 frac 0.9718 elem   109  r=0.675 y=0.259 dam 1.005
+  inc   368 t 0.09740 frac 0.9740 elem    94  r=0.575 y=0.316 dam 1.002
+  inc   369 t 0.09744 frac 0.9744 elem   123  r=0.775 y=0.144 dam 1.007
+  inc   371 t 0.09753 frac 0.9753 elem    87  r=0.525 y=0.374 dam 1.002
+  inc   372 t 0.09762 frac 0.9762 elem    88  r=0.525 y=0.431 dam 1.004
+  inc   373 t 0.09775 frac 0.9775 elem   116  r=0.725 y=0.201 dam 1.007
+  inc   375 t 0.09784 frac 0.9784 elem    95  r=0.575 y=0.374 dam 1.008
+  inc   377 t 0.09803 frac 0.9803 elem   130  r=0.825 y=0.086 dam 1.005
+  inc   379 t 0.09811 frac 0.9811 elem   102  r=0.625 y=0.316 dam 1.004
+  inc   381 t 0.09819 frac 0.9819 elem    96  r=0.575 y=0.431 dam 1.005
+  inc   406 t 0.09834 frac 0.9834 elem   104  r=0.625 y=0.431 dam 1.003
+  inc   427 t 0.09836 frac 0.9836 elem   110  r=0.675 y=0.316 dam 1.005
+  inc   428 t 0.09837 frac 0.9837 elem   145  r=0.925 y=0.029 dam 1.006
+  inc   429 t 0.09839 frac 0.9839 elem   103  r=0.625 y=0.374 dam 1.012
+  inc   446 t 0.09873 frac 0.9873 elem   124  r=0.775 y=0.201 dam 1.007
+  inc   458 t 0.09914 frac 0.9914 elem   131  r=0.825 y=0.144 dam 1.001
+last damage summary: DBG_DAMAGE_SUMMARY maxdam=  0.88857723557460833       deleted_now=           0  candidates=           0
+frd size MB: 141.8
+punch nodes: 453 ; frd FORC is already the full-revolution force
+records: 239
+  time   travel   deflection(travel-gap)   F[N]   centre_bottom_uy
+  0.00337  0.101  -0.857  -0.000  0.000
+  0.00995  0.299  -0.660  0.000  0.000
+  0.01653  0.496  -0.462  -0.000  0.000
+  0.02311  0.693  -0.265  -0.000  0.000
+  0.02969  0.891  -0.068  0.000  0.000
+  0.03627  1.088  0.130  -0.671  -0.081
+  0.04285  1.286  0.327  -3.162  -0.241
+  0.04943  1.483  0.525  -5.829  -0.418
+  0.05601  1.680  0.722  -10.218  -0.586
+  0.06259  1.878  0.919  -14.613  -0.748
+  0.06917  2.075  1.117  -17.565  -0.897
+  0.07575  2.273  1.314  -17.771  -1.040
+  0.08233  2.470  1.512  -15.421  -1.175
+  0.08891  2.667  1.709  -10.645  None
+  0.09046  2.714  1.755  -7.747  None
+  0.09147  2.744  1.786  -6.222  None
+  0.09214  2.764  1.806  -6.805  None
+  0.09281  2.784  1.826  -7.053  None
+  0.09336  2.801  1.843  -6.118  None
+  0.09396  2.819  1.860  -5.934  None
+  0.09453  2.836  1.877  -6.059  None
+  0.09525  2.857  1.899  -6.084  None
+  0.09601  2.880  1.922  -7.305  None
+  0.09654  2.896  1.938  -7.092  None
+  0.09696  2.909  1.950  -6.802  None
+  0.09711  2.913  1.955  -6.639  None
+  0.09792  2.938  1.979  -5.840  None
+  0.09819  2.946  1.987  -5.105  None
+  0.09828  2.948  1.990  -5.003  None
+  0.09834  2.950  1.992  -4.510  None
+  0.09844  2.953  1.995  -4.471  None
+  0.09873  2.962  2.004  -4.455  None
+  0.09925  2.977  2.019  -5.616  None
+  0.10000  3.000  2.042  -6.010  None
+peak |F| = 18.066 N at travel 2.188 mm (time 0.07293)
+last: time 0.10000 travel 3.000 F -6.010

@@ -1,0 +1,11 @@
+runs/
+work/
+*.frd
+*.o
+*.a
+ccx_2.23_WSL
+spooles.out
+*.12d
+*.cvg
+# keep the PrePoMax frames (the .frd rule above would hide them)
+!results-3d/prepomax_animation/frame_t*.frd

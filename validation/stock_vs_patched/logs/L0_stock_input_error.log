@@ -1,0 +1,66 @@
+
+************************************************************
+
+CalculiX Version 2.23, Copyright(C) 1998-2025 Guido Dhondt
+CalculiX comes with ABSOLUTELY NO WARRANTY. This is free
+software, and you are welcome to redistribute it under
+certain conditions, see gpl.htm
+
+************************************************************
+
+You are using an executable made on Tue Nov 10 22:45:33 CET 2026
+
+  The numbers below are estimated upper bounds
+
+  number of:
+
+   nodes:        34206
+   elements:          506
+   one-dimensional elements:            0
+   two-dimensional elements:          506
+   integration points per element:           27
+   degrees of freedom per node:            3
+   layers per element:            1
+
+   distributed facial loads:            0
+   distributed volumetric loads:            0
+   concentrated loads:            0
+   single point constraints:        49520
+   multiple point constraints:        60721
+   terms in all multiple point constraints:       388609
+   tie constraints:            1
+   dependent nodes tied by cyclic constraints:            0
+   dependent nodes in pre-tension constraints:            0
+
+   sets:            8
+   terms in all sets:         1983
+
+   materials:            3
+   constants per material and temperature:            4
+   temperature points per material:            1
+   plastic data points per material:            6
+
+   orientations:            0
+   amplitudes:            3
+   data points in all amplitudes:            6
+   print requests:            0
+   transformations:            0
+   property cards:            0
+
+ *INFO reading *SURFACE BEHAVIOR: the tension
+       value at large clearances
+       (only relevant for node-to-surface contact)
+       must be strictly positive
+       the following default will be used:   2.7571428571428571     
+       the user is advised to analyze the results
+       carefully
+
+ STEP            1
+
+ *INFO reading *STEP: nonlinear geometric
+       effects are turned on
+
+ *ERROR in calinput: a damage initiation
+        model was defined for materialSURFACE_INTERACTION-1                                                           
+        for which no equivalent strain is
+        calculated.

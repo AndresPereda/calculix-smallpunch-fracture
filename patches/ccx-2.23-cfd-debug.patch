@@ -1,0 +1,1541 @@
+diff -ruN a/src/cfdconv.f b/src/cfdconv.f
+--- a/src/cfdconv.f	2026-11-09 20:41:03.438409503 +0100
++++ b/src/cfdconv.f	2026-11-09 20:41:03.446409501 +0100
+@@ -63,6 +63,8 @@
+      &       ratio(1),ratio(2),
+      &       ratio(3),ratio(4),
+      &       dtimef
++          flush(12)
++! DBG_FLUSH12
+       else
+ !     
+ !     turbulent
+@@ -102,6 +104,8 @@
+      &       ratio(1),ratio(2),
+      &       ratio(3),ratio(4),
+      &       ratio(5),ratio(6),dtimef
++          flush(12)
++! DBG_FLUSH12
+       endif
+ !     
+       return
+diff -ruN a/src/compdt.f b/src/compdt.f
+--- a/src/compdt.f	2026-11-09 20:41:03.450409500 +0100
++++ b/src/compdt.f	2026-11-09 20:41:03.457779065 +0100
+@@ -29,7 +29,7 @@
+       integer nk,i,iponoel(*),inoel(2,*),index,nelem,ithermal(*),
+      &     mi(*),compressible,ierr,ifreesurface,iit,
+      &     nshcon(*),ntmat_,ielmat(mi(3),*),imat,ncocon(2,*),
+-     &     iflag
++     &     iflag,imin
+ !     
+       real*8 dtimef,dt(*),dvi,r,cp,rho,shcon(0:3,ntmat_,*),tincf,
+      &     vold(0:mi(2),*),temp,vel,dtcon,dtmed,dtimefold,
+@@ -44,6 +44,7 @@
+ !
+       dtimefold=dtimef
+       dtimef=1.d30
++      imin=0
+ !     
+       do i=1,nk
+         index=iponoel(i)
+@@ -89,7 +90,7 @@
+         dt(i)=dtcon
+ !     
+ !     mechanical diffusion time step (dtmed)
+-!     
++!             dtmed=1.d30
+         call materialdata_dvifem(imat,ntmat_,temp,shcon,nshcon,dvi)
+         if(dvi.gt.1.d-20) then
+           dtmed=dh(i)*dh(i)*rho/(2.d0*dvi)
+@@ -114,9 +115,38 @@
+ !     
+         dt(i)=dt(i)/tincf
+ c        dt(i)=dt(i)/10.d0
+-!     
+-        if(dt(i).lt.dtimef) then
++        if((i.eq.1).and.(iit.le.20)) then
++          write(*,*) 'DBG_DT_NODE1 iit=',iit,' dt=',dt(i),
++     &      ' dtcon=',dtcon,' dtmed=',dtmed,' dtthd=',dtthd,
++     &      ' dh=',dh(i),' rho=',rho,' vel=',vel,' temp=',temp
++          flush(6)
++        endif
++        if((((i.eq.4441).or.(i.eq.8900)).and.(iit.ge.126)).or.
++     &     ((i.eq.55154).and.(iit.le.20))) then
++          write(*,*) 'DBG_DT_TARGET node=',i,
++     &      ' iit=',iit,' dt=',dt(i),
++     &      ' dtcon=',dtcon,' dtmed=',dtmed,' dtthd=',dtthd,
++     &      ' rho=',rho,' vel=',vel,
++     &      ' dh=',dh(i),' temp=',temp,
++     &      ' dvi=',dvi,' tincf=',tincf
++          flush(6)
++        endif
++        if(dt(i).le.0.d0) then
++         write(*,*) '=== DBG COMPDT NEGATIVE ==='
++         write(*,*) 'node=',i
++         write(*,*) 'dt=',dt(i)
++         write(*,*) 'dtcon=',dtcon
++         write(*,*) 'dtmed=',dtmed
++         write(*,*) 'rho=',rho
++         write(*,*) 'vel=',vel
++         write(*,*) 'dh=',dh(i)
++         write(*,*) 'dvi=',dvi
++         write(*,*) 'temp=',temp
++         write(*,*) 'tincf=',tincf
++      endif
++      if(dt(i).lt.dtimef) then
+           dtimef=dt(i)
++            imin=i
+         endif
+ !     
+       enddo
+@@ -129,6 +159,7 @@
+ !     
+       write(*,*)
+       write(*,*) 'dtimef= ',dtimef
++      write(*,*) 'DBG_DT_MIN node=',imin,' dt=',dtimef
+       write(*,*)
+       if(dtimef.le.0.d0) then
+         write(*,*) '*ERROR in compdt;'
+diff -ruN a/src/compfluidfem.c b/src/compfluidfem.c
+--- a/src/compfluidfem.c	2026-11-09 20:41:03.462409498 +0100
++++ b/src/compfluidfem.c	2026-11-09 20:41:03.466409497 +0100
+@@ -517,6 +517,7 @@
+ 			vcon,&compressible,tincf,&ierr,ifreesurface,
+ 			&dgravity,&iit));
+ 
++        printf("DBG_DTIME iit=%" ITGFORMAT " dtimef=%.17e tincf=%.17e\n",iit,dtimef,*tincf);
+ 	/* check whether an error occurred: if so, increase the shock
+ 	   coefficient (only for compressible fluids) */
+ 
+@@ -705,6 +706,30 @@
+ 		irowv,jqv,nk,&maxit,&num_cpus);
+       }
+ 
++      printf("DBG_SOL_NODE1 dE=%.17e dMx=%.17e dMy=%.17e dMz=%.17e drho=%.17e\n",
++             v[0],v[*nk],v[2**nk],v[3**nk],v[4**nk]);
++
++      {
++        ITG dbg_nodes_e[2]={1,5585};
++        ITG dbg_k_e,dbg_n_e;
++
++        for(dbg_k_e=0;dbg_k_e<2;dbg_k_e++){
++          dbg_n_e=dbg_nodes_e[dbg_k_e]-1;
++
++          printf("=== DBG ENERGY SOLVE ===\n");
++          printf("node=%" ITGFORMAT "\n",dbg_nodes_e[dbg_k_e]);
++          printf("rhs_E= %.17e\n",b1[dbg_n_e]);
++          printf("adl= %.17e\n",adlv[dbg_n_e]);
++          printf("rhs_x_adl= %.17e\n",b1[dbg_n_e]*adlv[dbg_n_e]);
++          printf("sol_dE= %.17e\n",v[dbg_n_e]);
++          printf("E_before= %.17e\n",vcon[dbg_n_e]);
++          printf("E_after= %.17e\n",vcon[dbg_n_e]+v[dbg_n_e]);
++          printf("rho= %.17e\n",vcon[4**nk+dbg_n_e]);
++          printf("dtimef= %.17e\n",dtimef);
++          fflush(stdout);
++        }
++      }
++
+       for(i=5;i<mt;i++){
+ 	solveeq(adbv,aubv,adlv,&b1[i**nk],&v[i**nk],aux,
+ 			 irowv,jqv,nk,&maxit,&num_cpus);
+@@ -746,6 +771,37 @@
+ 	NNEW(aux,double,neqp);
+ 	solveeq(adbv,aubv,adlv,&b1[4**nk],&v[4**nk],aux,
+ 			 irowv,jqv,nk,&maxit,&num_cpus);
++
++        printf("DBG_RHO_NODE1 rhs=%.17e drho=%.17e rho_before=%.17e rho_after=%.17e\n",
++               b1[4**nk],v[4**nk],vcon[4**nk],
++               vcon[4**nk]+v[4**nk]);
++
++	{
++	  ITG dbg_nodes[2]={4441,8900};
++	  ITG dbg_k,dbg_n;
++
++	  for(dbg_k=0;dbg_k<2;dbg_k++){
++	    dbg_n=dbg_nodes[dbg_k]-1;
++
++	    if((vcon[4**nk+dbg_n]>0.0) &&
++	       (vcon[4**nk+dbg_n]+v[4**nk+dbg_n]<=0.0)){
++
++	      printf("=== DBG DENSITY SOLVE CROSS ===\n");
++	      printf("node=%" ITGFORMAT "\n",dbg_nodes[dbg_k]);
++	      printf("rhs= %.17e\n",b1[4**nk+dbg_n]);
++	      printf("adl= %.17e\n",adlv[dbg_n]);
++	      printf("rhs_x_adl= %.17e\n",
++	             b1[4**nk+dbg_n]*adlv[dbg_n]);
++	      printf("sol_drho= %.17e\n",v[4**nk+dbg_n]);
++	      printf("rho_before= %.17e\n",vcon[4**nk+dbg_n]);
++	      printf("rho_after= %.17e\n",
++	             vcon[4**nk+dbg_n]+v[4**nk+dbg_n]);
++	      printf("dtimef= %.17e\n",dtimef);
++	      fflush(stdout);
++	    }
++	  }
++	}
++
+ 	SFREE(aux);
+ 	
+       }else if(neqp>0){
+@@ -853,6 +909,9 @@
+ 	//	for(j=0;j<*nk;j++){v[(i+1)**nk+j]+=sol[j];}
+       }
+       SFREE(b2);SFREE(aux);SFREE(sol);
++
++      printf("DBG_FINALINC_NODE1 dE=%.17e dMx=%.17e dMy=%.17e dMz=%.17e drho=%.17e\n",
++             v[0],v[*nk],v[2**nk],v[3**nk],v[4**nk]);
+       
+       /* update the conservative variables
+ 	 (for incompressible fluids: pressure instead of density  */
+@@ -878,6 +937,8 @@
+ 	/* shocksmoothing rho * total energy density, rho * velocity and rho */
+ 
+ 	for(j=istart;j<5;j++){
++          if(j==0) printf("DBG_SMOOTH_E BEFORE node1=%.17e\n",vcon[0]);
++
+ 	  
+ 	  NNEW(aux,double,*nk);
+ 
+@@ -899,6 +960,8 @@
+ 	  }
+ 	  for(i=0; i<num_cpus; i++)  pthread_join(tid[i], NULL);
+ 	  SFREE(ithread);
++          if(j==0) printf("DBG_SMOOTH_E AFTER  node1=%.17e\n",vcon[0]);
++
+ 	  
+ 	  SFREE(aux);
+ 	}
+@@ -925,6 +988,9 @@
+ 	if(ierr1[i]>ierr) ierr=ierr1[i];
+       }
+       SFREE(ithread);SFREE(ierr1);
++      printf("DBG_STAGE AFTER_CON2PHYS E=%.17e T=%.17e U=%.17e P=%.17e\n",
++             vcon[0],vold[0],vold[1],vold[4]);
++
+ 
+       /* check whether an error occurred: if so, increase the shock
+ 	 coefficient (only for compressible fluids) */
+@@ -971,6 +1037,9 @@
+ 	pthread_join(tid[i], NULL);
+       }
+       SFREE(ithread);
++      printf("DBG_STAGE AFTER_APPLYBOUN E=%.17e T=%.17e U=%.17e P=%.17e\n",
++             vcon[0],vold[0],vold[1],vold[4]);
++
+ 
+       /* calculating the conservative variables from the physical
+ 	 variables */
+@@ -991,6 +1060,9 @@
+ 	if(ierr1[i]>ierr) ierr=ierr1[i];
+       }
+       SFREE(ithread);SFREE(ierr1);
++      printf("DBG_STAGE AFTER_PHYS2CON E=%.17e T=%.17e U=%.17e P=%.17e\n",
++             vcon[0],vold[0],vold[1],vold[4]);
++
+ 
+       /* check whether an error occurred: if so, increase the shock
+ 	 coefficient (only for compressible fluids) */
+@@ -1057,6 +1129,94 @@
+       }
+       SFREE(ithread);SFREE(vconmax1);SFREE(vmax1);
+ 
++      /*
++       * DEBUG: absolute/global convergence norms and largest
++       * contributors to the out-of-plane momentum change.
++       *
++       * v and vcon are Fortran arrays v(nk,0:mi(2)):
++       * C index = component*nk + node_internal.
++       */
++      if((iit<=5)||((iit/25)*25==iit)){
++        ITG idbg,jdbg,kdbg,posdbg;
++        ITG topnode[10];
++        double topval[10];
++        double avaldbg,sumtopdbg;
++
++        printf("DBG_DEVNORM iit=%" ITGFORMAT
++               " E=(%.17e/%.17e)"
++               " Mx=(%.17e/%.17e)"
++               " My=(%.17e/%.17e)"
++               " Mz=(%.17e/%.17e)"
++               " rho=(%.17e/%.17e)"
++               " K=(%.17e/%.17e)"
++               " OM=(%.17e/%.17e)\n",
++               iit,
++               sqrt(vmax[0]),sqrt(vconmax[0]),
++               sqrt(vmax[1]),sqrt(vconmax[1]),
++               sqrt(vmax[2]),sqrt(vconmax[2]),
++               sqrt(vmax[3]),sqrt(vconmax[3]),
++               sqrt(vmax[4]),sqrt(vconmax[4]),
++               sqrt(vmax[5]),sqrt(vconmax[5]),
++               sqrt(vmax[6]),sqrt(vconmax[6]));
++
++        for(jdbg=0;jdbg<10;jdbg++){
++          topnode[jdbg]=-1;
++          topval[jdbg]=-1.;
++        }
++
++        for(idbg=0;idbg<*nk;idbg++){
++          avaldbg=v[3**nk+idbg];
++          if(avaldbg<0.) avaldbg=-avaldbg;
++
++          if(avaldbg>topval[9]){
++            posdbg=9;
++
++            while((posdbg>0)&&(avaldbg>topval[posdbg-1])){
++              topval[posdbg]=topval[posdbg-1];
++              topnode[posdbg]=topnode[posdbg-1];
++              posdbg--;
++            }
++
++            topval[posdbg]=avaldbg;
++            topnode[posdbg]=idbg;
++          }
++        }
++
++        sumtopdbg=0.;
++
++        for(jdbg=0;jdbg<10;jdbg++){
++          idbg=topnode[jdbg];
++
++          if(idbg<0) continue;
++
++          sumtopdbg+=
++            v[3**nk+idbg]*v[3**nk+idbg];
++
++          printf("DBG_RMZ rank=%" ITGFORMAT
++                 " iit=%" ITGFORMAT
++                 " internal=%" ITGFORMAT
++                 " node=%" ITGFORMAT
++                 " dMz=%.17e"
++                 " Mz=%.17e"
++                 " w=%.17e"
++                 " xyz=(%.17e,%.17e,%.17e)\n",
++                 jdbg+1,iit,idbg+1,nkold[idbg],
++                 v[3**nk+idbg],
++                 vcon[3**nk+idbg],
++                 vold[idbg*mt+3],
++                 co[3*idbg],
++                 co[3*idbg+1],
++                 co[3*idbg+2]);
++        }
++
++        if(vmax[3]>0.){
++          printf("DBG_RMZ_TOP10 iit=%" ITGFORMAT
++                 " frac_sumsq=%.17e\n",
++                 iit,sumtopdbg/vmax[3]);
++        }
++        fflush(stdout);
++      }
++
+       /* check convergence */
+       
+       FORTRAN(cfdconv,(nmethod,&iconvergence,ithermal,&iit,
+@@ -1164,6 +1324,17 @@
+ 	/* frd output */
+ 
+ 	nnstep=6;
++
++         printf("=== DBG INOMAT FINAL ===\n");
++         for(ITG idbg=(*nk>30?*nk-30:0); idbg<*nk; idbg++){
++           printf("DBG_INOMAT internal=%" ITGFORMAT
++                  " nkold=%" ITGFORMAT
++                  " inomat=%" ITGFORMAT
++                  " vold5=%.17e vold6=%.17e\n",
++                  idbg+1,nkold[idbg],inomat[idbg],
++                  vold[idbg*mt+5],vold[idbg*mt+6]);
++         }
++
+ 	FORTRAN(frdfluidfem,(co,nk,kon,ipkon,lakon,ne,v,vold,
+ 			     kode,&ttimf,ielmat,matname,&nnstep,
+ 			     physcon,filab,inomat,ntrans,inotr,trab,mi,stn,qfn,
+diff -ruN a/src/con2phys.f b/src/con2phys.f
+--- a/src/con2phys.f	2026-11-09 20:41:03.473803826 +0100
++++ b/src/con2phys.f	2026-11-09 20:41:03.475879201 +0100
+@@ -1,198 +1,209 @@
+-!     
+-!     CalculiX - A 3-dimensional finite element program
+-!     Copyright (C) 1998-2025 Guido Dhondt
+-!     
+-!     This program is free software; you can redistribute it and/or
+-!     modify it under the terms of the GNU General Public License as
+-!     published by the Free Software Foundation(version 2);
+-!     
+-!     
+-!     This program is distributed in the hope that it will be useful,
+-!     but WITHOUT ANY WARRANTY; without even the implied warranty of 
+-!     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the 
+-!     GNU General Public License for more details.
+-!     
+-!     You should have received a copy of the GNU General Public License
+-!     along with this program; if not, write to the Free Software
+-!     Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
+-!     
+-      subroutine con2phys(vold,vcon,nk,ntmat_,shcon,nshcon,rhcon,nrhcon,
+-     &     physcon,ithermal,compressible,iturbulent,inomat,mi,
+-     &     ierr,ifreesurface,dgravity,depth,nka,nkb)
+-!     
+-!     calculates the physical variable from the conservative
+-!     variables:
+-!     for gases: temperature,velocity and pressure 
+-!     for thermal liquids: temperature, velocity and density
+-!     for athermal liquids: velocity and density
+-!     
+-      implicit none
+-!     
+-      integer compressible,ifreesurface,nrhcon(*),ntmat_,iturbulent,
+-     &     mi(*),nshcon(*),nk,ithermal(*),i,j,k,imat,ierr,inomat(*),
+-     &     nka,nkb
+-!     
+-      real*8 vold(0:mi(2),*),vcon(nk,0:mi(2)),rhcon(0:1,ntmat_,*),rho,
+-     &     c1,cp,r,temp,temp0,c2,shcon(0:3,ntmat_,*),physcon(*),
+-     &     dgravity,depth(*)
+-!     
+-      if(ithermal(1).gt.1) then
+-!     
+-        do i=nka,nkb
+-          imat=inomat(i)
+-          temp=vold(0,i)
+-!     
+-          if(compressible.eq.1) then
+-!     
+-!     gas : rho*epsilon_t, rho and rho*v known
+-!     
+-!     calculation of the static temperature
+-!     
+-            rho=vcon(i,4)
+-            r=shcon(3,1,imat)
+-            c1=(vcon(i,0)-(vcon(i,1)**2+vcon(i,2)**2+
+-     &           vcon(i,3)**2)/(2.d0*rho))/rho
+-!     
+-!     the energy density per volume unit cannot be
+-!     negative
+-!     
+-            if(c1.lt.1.d-10) c1=1.d-10
+-!     
+-            temp0=temp
+-            j=0
+-            do
+-              call materialdata_cp_sec(imat,ntmat_,temp,shcon,
+-     &             nshcon,cp,physcon)
+-              temp=c1/(cp-r)+physcon(1)
+-              j=j+1
+-              if((dabs(temp-temp0).lt.1.d-4*dabs(temp)).or.
+-     &             (dabs(temp-temp0).lt.1.d-10)) then
+-                vold(0,i)=temp
+-                exit
+-              endif
+-              if(j.gt.100) then
+-                write(*,*) 
+-     &               '*ERROR in con2phys: too many iterations'
+-                write(*,*) '       for node',i
+-                write(*,*) '       increment is recalculated'
+-                write(*,*) '       with a higher shock smoothing'
+-                ierr=1
+-                return
+-              endif
+-              temp0=temp
+-            enddo
+-!     
+-            if(ifreesurface.eq.0) then
+-!     
+-!     determining the pressure (gas equation)
+-!     
+-              vold(4,i)=rho*r*(temp-physcon(1))
+-            else
+-!     
+-!     determining the pressure (shallow water)
+-!     
+-              vold(4,i)=dgravity*(vcon(i,4)**2-depth(i)**2)/2.d0
+-            endif
+-!     
+-!     calculating the velocity from the conservative variables
+-!     
+-            do k=1,3
+-              vold(k,i)=vcon(i,k)/rho
+-            enddo
+-!     
+-!     calculating the turbulent quantities from the conservative
+-!     variables
+-!     
+-            if(iturbulent.ne.0) then
+-              do k=5,6
+-                vold(k,i)=vcon(i,k)/rho
+-              enddo
+-            endif
+-!     
+-            cycle
+-          else
+-!     
+-!     thermal liquid
+-!     
+-            c1=vcon(i,0)
+-            c2=(vcon(i,1)**2+vcon(i,2)**2+vcon(i,3)**2)/2.d0
+-            temp0=temp
+-            j=0
+-!     
+-!     iterating to find the temperature
+-!     
+-            do
+-              call materialdata_cp_sec(imat,ntmat_,temp,shcon,
+-     &             nshcon,cp,physcon)
+-              call materialdata_rho(rhcon,nrhcon,imat,rho,
+-     &             temp,ntmat_,ithermal)
+-              temp=(c1-c2/rho)/(rho*cp)+physcon(1)
+-              j=j+1
+-              if((dabs(temp-temp0).lt.1.d-4*dabs(temp)).or.
+-     &             (dabs(temp-temp0).lt.1.d-10)) then
+-                vold(0,i)=temp
+-                exit
+-              endif
+-              if(j.gt.100) then
+-                write(*,*) 
+-     &               '*ERROR in con2phys: too many iterations'
+-                write(*,*) '       for node',i
+-                write(*,*) '       actual temperature ',temp,' K'
+-                stop
+-              endif
+-              temp0=temp
+-            enddo
+-!     
+-!     storing the density
+-!     
+-            vcon(i,4)=rho
+-!     
+-!     calculating the velocity
+-!     
+-            do k=1,3
+-              vold(k,i)=vcon(i,k)/rho
+-            enddo
+-!     
+-!     calculating the turbulent quantities
+-!     
+-            if(iturbulent.ne.0) then
+-              do k=5,6
+-                vold(k,i)=vcon(i,k)/rho
+-              enddo
+-            endif
+-!     
+-          endif
+-        enddo
+-      else
+-!     
+-!     athermal calculations
+-!     
+-        do i=nka,nkb
+-!     
+-!     calculating the fictitious pressure for shallow water
+-!     calculations
+-!     
+-          if(ifreesurface.eq.1) then
+-            vold(4,i)=dgravity*(vcon(i,4)**2-depth(i)**2)/2.d0
+-          endif
+-!     
+-!     calculating the velocity
+-!     
+-          rho=vcon(i,4)
+-          do k=1,3
+-            vold(k,i)=vcon(i,k)/rho
+-          enddo
+-!     
+-!     calculating the turbulent quantities
+-!     
+-          if(iturbulent.ne.0) then
+-            do k=5,6
+-              vold(k,i)=vcon(i,k)/rho
+-            enddo
+-          endif
+-!     
+-        enddo
+-      endif
+-!     
+-      return
+-      end
++!     
++!     CalculiX - A 3-dimensional finite element program
++!     Copyright (C) 1998-2025 Guido Dhondt
++!     
++!     This program is free software; you can redistribute it and/or
++!     modify it under the terms of the GNU General Public License as
++!     published by the Free Software Foundation(version 2);
++!     
++!     
++!     This program is distributed in the hope that it will be useful,
++!     but WITHOUT ANY WARRANTY; without even the implied warranty of 
++!     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the 
++!     GNU General Public License for more details.
++!     
++!     You should have received a copy of the GNU General Public License
++!     along with this program; if not, write to the Free Software
++!     Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
++!     
++      subroutine con2phys(vold,vcon,nk,ntmat_,shcon,nshcon,rhcon,nrhcon,
++     &     physcon,ithermal,compressible,iturbulent,inomat,mi,
++     &     ierr,ifreesurface,dgravity,depth,nka,nkb)
++!     
++!     calculates the physical variable from the conservative
++!     variables:
++!     for gases: temperature,velocity and pressure 
++!     for thermal liquids: temperature, velocity and density
++!     for athermal liquids: velocity and density
++!     
++      implicit none
++!     
++      integer compressible,ifreesurface,nrhcon(*),ntmat_,iturbulent,
++     &     mi(*),nshcon(*),nk,ithermal(*),i,j,k,imat,ierr,inomat(*),
++     &     nka,nkb
++!     
++      real*8 vold(0:mi(2),*),vcon(nk,0:mi(2)),rhcon(0:1,ntmat_,*),rho,
++     &     c1,cp,r,temp,temp0,c2,shcon(0:3,ntmat_,*),physcon(*),
++     &     dgravity,depth(*)
++!     
++      if(ithermal(1).gt.1) then
++!     
++        do i=nka,nkb
++          imat=inomat(i)
++          temp=vold(0,i)
++!     
++          if(compressible.eq.1) then
++!     
++!     gas : rho*epsilon_t, rho and rho*v known
++!     
++!     calculation of the static temperature
++!     
++            rho=vcon(i,4)
++            r=shcon(3,1,imat)
++            c1=(vcon(i,0)-(vcon(i,1)**2+vcon(i,2)**2+
++     &           vcon(i,3)**2)/(2.d0*rho))/rho
++!     
++!     the energy density per volume unit cannot be
++!     negative
++!     
++            if(c1.lt.1.d-10) c1=1.d-10
++!     
++            temp0=temp
++            j=0
++            do
++              call materialdata_cp_sec(imat,ntmat_,temp,shcon,
++     &             nshcon,cp,physcon)
++              temp=c1/(cp-r)+physcon(1)
++              j=j+1
++              if((dabs(temp-temp0).lt.1.d-4*dabs(temp)).or.
++     &             (dabs(temp-temp0).lt.1.d-10)) then
++                vold(0,i)=temp
++                exit
++              endif
++              if(j.gt.100) then
++             write(*,*) '=== DBG CON2PHYS GAS ==='
++             write(*,*) 'node=',i,' imat=',imat,' iter=',j
++             write(*,*) 'rho=',rho,' c1=',c1
++             write(*,*) 'cp=',cp,' r=',r
++             write(*,*) 'temp=',temp,' temp0=',temp0
++             write(*,*) 'physcon1=',physcon(1)
++             write(*,*) 'vcon0=',vcon(i,0)
++             write(*,*) 'vcon1=',vcon(i,1)
++             write(*,*) 'vcon2=',vcon(i,2)
++             write(*,*) 'vcon3=',vcon(i,3)
++             write(*,*) 'vcon4=',vcon(i,4)
++                write(*,*) 
++     &               '*ERROR in con2phys: too many iterations'
++                write(*,*) '       for node',i
++                write(*,*) '       increment is recalculated'
++                write(*,*) '       with a higher shock smoothing'
++                ierr=1
++                return
++              endif
++              temp0=temp
++            enddo
++!     
++            if(ifreesurface.eq.0) then
++!     
++!     determining the pressure (gas equation)
++!     
++              vold(4,i)=rho*r*(temp-physcon(1))
++            else
++!     
++!     determining the pressure (shallow water)
++!     
++              vold(4,i)=dgravity*(vcon(i,4)**2-depth(i)**2)/2.d0
++            endif
++!     
++!     calculating the velocity from the conservative variables
++!     
++            do k=1,3
++              vold(k,i)=vcon(i,k)/rho
++            enddo
++!     
++!     calculating the turbulent quantities from the conservative
++!     variables
++!     
++            if(iturbulent.ne.0) then
++              do k=5,6
++                vold(k,i)=vcon(i,k)/rho
++              enddo
++            endif
++!     
++            cycle
++          else
++!     
++!     thermal liquid
++!     
++            c1=vcon(i,0)
++            c2=(vcon(i,1)**2+vcon(i,2)**2+vcon(i,3)**2)/2.d0
++            temp0=temp
++            j=0
++!     
++!     iterating to find the temperature
++!     
++            do
++              call materialdata_cp_sec(imat,ntmat_,temp,shcon,
++     &             nshcon,cp,physcon)
++              call materialdata_rho(rhcon,nrhcon,imat,rho,
++     &             temp,ntmat_,ithermal)
++              temp=(c1-c2/rho)/(rho*cp)+physcon(1)
++              j=j+1
++              if((dabs(temp-temp0).lt.1.d-4*dabs(temp)).or.
++     &             (dabs(temp-temp0).lt.1.d-10)) then
++                vold(0,i)=temp
++                exit
++              endif
++              if(j.gt.100) then
++                write(*,*) 
++     &               '*ERROR in con2phys: too many iterations'
++                write(*,*) '       for node',i
++                write(*,*) '       actual temperature ',temp,' K'
++                stop
++              endif
++              temp0=temp
++            enddo
++!     
++!     storing the density
++!     
++            vcon(i,4)=rho
++!     
++!     calculating the velocity
++!     
++            do k=1,3
++              vold(k,i)=vcon(i,k)/rho
++            enddo
++!     
++!     calculating the turbulent quantities
++!     
++            if(iturbulent.ne.0) then
++              do k=5,6
++                vold(k,i)=vcon(i,k)/rho
++              enddo
++            endif
++!     
++          endif
++        enddo
++      else
++!     
++!     athermal calculations
++!     
++        do i=nka,nkb
++!     
++!     calculating the fictitious pressure for shallow water
++!     calculations
++!     
++          if(ifreesurface.eq.1) then
++            vold(4,i)=dgravity*(vcon(i,4)**2-depth(i)**2)/2.d0
++          endif
++!     
++!     calculating the velocity
++!     
++          rho=vcon(i,4)
++          do k=1,3
++            vold(k,i)=vcon(i,k)/rho
++          enddo
++!     
++!     calculating the turbulent quantities
++!     
++          if(iturbulent.ne.0) then
++            do k=5,6
++              vold(k,i)=vcon(i,k)/rho
++            enddo
++          endif
++!     
++        enddo
++      endif
++!     
++      return
++      end
+diff -ruN a/src/e_c3d_prhs.f b/src/e_c3d_prhs.f
+--- a/src/e_c3d_prhs.f	2026-11-09 20:41:03.477896174 +0100
++++ b/src/e_c3d_prhs.f	2026-11-09 20:41:03.478409494 +0100
+@@ -113,5 +113,20 @@
+ c        write(*,*) nelem,k,ff(k)
+ c      enddo
+ !     
++c     DEBUG: elemental contribution to nodes 4441 / 8900
++      if((nelem.eq.8139).or.(nelem.eq.8445).or.
++     &   (nelem.eq.8446)) then
++        do i=1,nope
++          if((konl(i).eq.4441).or.(konl(i).eq.8900)) then
++            if(abs(ff(i)).gt.1.d-12) then
++              write(*,*) 'DBG_PRHS elem=',nelem,
++     &          ' local=',i,' node=',konl(i),
++     &          ' ff=',ff(i),' dtimef=',dtimef
++              flush(6)
++            endif
++          endif
++        enddo
++      endif
++
+       return
+       end
+diff -ruN a/src/e_c3d_v1rhs.f b/src/e_c3d_v1rhs.f
+--- a/src/e_c3d_v1rhs.f	2026-11-09 20:41:03.488430356 +0100
++++ b/src/e_c3d_v1rhs.f	2026-11-09 20:41:03.492598552 +0100
+@@ -62,6 +62,12 @@
+      &     bb(3,8),tv(3),pgauss(3),physcon(*),dxkin(3),dxtuf(3),
+      &     dxsj2,field,reltimef,sinktemp,tvn,xloadold(2,*),tvnk,tvnt,
+      &     xsjmodk,xsjmodt,tvk(3),tvt(3)
++      real*8 dbg_h,dbg_gh(3),dbg_advh,dbg_dilh
++      real*8 dbg_divHdirect,dbg_alias
++      real*8 dbg_sumN,dbg_sumgrad,dbg_sumndiv,dbg_sumshpv
++      real*8 dbg_cg(8),dbg_cs(8),dbg_di(8),dbg_other
++      real*8 dbg_rho,dbg_grho(3),dbg_divrhov
++      real*8 dbg_rhodiv,dbg_vgrho,dbg_prod
+ !     
+       real*8 dtimef,ttime,time
+ !     
+@@ -159,9 +165,43 @@
+ c          write(*,*) 'vconl(5..6) ',vconl(5,i1),vconl(6,i1)
+ c        endif
+       enddo
+-!     
++!
++!     DEBUG: nodal state at density-collapse time step
++!
++      if((dabs(dtimef-1.243474951157985d-7).lt.1.d-15).and.
++     &   ((nelem.eq.8139).or.(nelem.eq.8445).or.
++     &    (nelem.eq.8446))) then
++
++        write(*,*) '=== DBG_NODAL_STATE elem=',nelem,
++     &             ' dt=',dtimef
++
++        do i1=1,nope
++          write(*,*) 'node=',konl(i1),
++     &      ' rho=',vconl(4,i1),
++     &      ' T=',voldl(0,i1),
++     &      ' p=',voldl(4,i1)
++
++          write(*,*) '  vel=',
++     &      voldl(1,i1),voldl(2,i1),voldl(3,i1)
++
++          write(*,*) '  mom=',
++     &      vconl(1,i1),vconl(2,i1),vconl(3,i1)
++        enddo
++
++        flush(6)
++      endif
++!
+ !     computation of the matrix: loop over the Gauss points
+ !     
++!
++!     DEBUG: componentes integradas del rhs de energia
++!
++      do jj=1,8
++        dbg_cg(jj)=0.d0
++        dbg_cs(jj)=0.d0
++        dbg_di(jj)=0.d0
++      enddo
++!
+       index=ipvar(nelem)
+       do kk=1,mint3d
+ !     
+@@ -212,6 +252,30 @@
+           enddo
+         enddo
+ !     
++!
++!     DEBUG: contribuciones nodales a div(v)
++!
++          if((nelem.eq.151141).and.(dtimef.gt.3.8319d-10)) then
++            write(*,*) '=== DBG_DIVNODE elem=',nelem,' kk=',kk
++            do i1=1,nope
++              write(*,*) 'DBG_DIVNODE node=',konl(i1),
++     &          ' u=',voldl(1,i1),
++     &          ' v=',voldl(2,i1),
++     &          ' w=',voldl(3,i1),
++     &          ' dNdx=',shp(1,i1),
++     &          ' dNdy=',shp(2,i1),
++     &          ' dNdz=',shp(3,i1),
++     &          ' dudx=',shp(1,i1)*voldl(1,i1),
++     &          ' dvdy=',shp(2,i1)*voldl(2,i1),
++     &          ' dwdz=',shp(3,i1)*voldl(3,i1)
++            enddo
++            write(*,*) 'DBG_DIVSUM dudx=',vkl(1,1),
++     &          ' dvdy=',vkl(2,2),
++     &          ' dwdz=',vkl(3,3),
++     &          ' total=',vkl(1,1)+vkl(2,2)+vkl(3,3)
++            flush(6)
++          endif
++!
+ !     the divergence of the velocity div 
+ !
+         if(compressible.eq.1) then
+@@ -219,6 +283,123 @@
+         else
+           div=0.d0
+         endif
++!
++!     DEBUG CONTINUIDAD:
++!
++!       div(rho*v)
++!
++!     comparado con
++!
++!       rho*div(v) + v.grad(rho)
++!
++        if((nelem.eq.151141).and.(dtimef.gt.3.8319d-10)) then
++
++          dbg_rho=0.d0
++          dbg_divrhov=0.d0
++
++          do j1=1,3
++            dbg_grho(j1)=0.d0
++          enddo
++
++          do i1=1,nope
++
++            dbg_rho=dbg_rho+
++     &          shp(4,i1)*vconl(4,i1)
++
++            do j1=1,3
++
++              dbg_grho(j1)=dbg_grho(j1)+
++     &            shp(j1,i1)*vconl(4,i1)
++
++              dbg_divrhov=dbg_divrhov+
++     &            shp(j1,i1)*vconl(j1,i1)
++
++            enddo
++
++          enddo
++
++          dbg_rhodiv=dbg_rho*div
++
++          dbg_vgrho=
++     &        vel(1)*dbg_grho(1)+
++     &        vel(2)*dbg_grho(2)+
++     &        vel(3)*dbg_grho(3)
++
++          dbg_prod=dbg_rhodiv+dbg_vgrho
++
++          write(*,*) '=== DBG_CONT elem=',nelem,' kk=',kk
++          write(*,*) 'rho=',dbg_rho,' divv=',div
++          write(*,*) 'gradrho=',
++     &        dbg_grho(1),dbg_grho(2),dbg_grho(3)
++          write(*,*) 'vel=',vel(1),vel(2),vel(3)
++          write(*,*) 'rho_divv=',dbg_rhodiv
++          write(*,*) 'v_gradrho=',dbg_vgrho
++          write(*,*) 'prod_sum=',dbg_prod
++          write(*,*) 'div_rhov_direct=',dbg_divrhov
++          write(*,*) 'difference=',
++     &        dbg_divrhov-dbg_prod
++          flush(6)
++
++        endif
++!
++!     DEBUG: descomposicion de div[v(E+p)]
++!
++          dbg_h=0.d0
++          dbg_divHdirect=0.d0
++          do j1=1,3
++            dbg_gh(j1)=0.d0
++          enddo
++
++          do i1=1,nope
++            dbg_h=dbg_h+shp(4,i1)*
++     &          (vconl(0,i1)+voldl(4,i1))
++            do j1=1,3
++              dbg_gh(j1)=dbg_gh(j1)+shp(j1,i1)*
++     &            (vconl(0,i1)+voldl(4,i1))
++
++              dbg_divHdirect=dbg_divHdirect+
++     &            shp(j1,i1)*voldl(j1,i1)*
++     &            (vconl(0,i1)+voldl(4,i1))
++            enddo
++          enddo
++
++          dbg_advh=vel(1)*dbg_gh(1)+vel(2)*dbg_gh(2)+
++     &         vel(3)*dbg_gh(3)
++          dbg_dilh=dbg_h*div
++
++          dbg_alias=0.d0
++
++          do i1=1,nope
++            do j1=1,3
++
++              dbg_alias=dbg_alias+
++     &          shp(j1,i1)*
++     &          (voldl(j1,i1)-vel(j1))*
++     &          ((vconl(0,i1)+voldl(4,i1))-dbg_h)
++
++            enddo
++          enddo
++
++          if(nelem.eq.151141) then
++            write(*,*) '=== DBG_HFLUX elem=',nelem,' kk=',kk
++            write(*,*) 'advH=',dbg_advh
++            write(*,*) 'dilH=',dbg_dilh
++            write(*,*) 'product_sum=',dbg_advh+dbg_dilh
++            write(*,*) 'direct_div_flux=',dbg_divHdirect
++            write(*,*) 'difference=',
++     &          dbg_divHdirect-(dbg_advh+dbg_dilh)
++            write(*,*) 'relative=',
++     &          (dbg_divHdirect-(dbg_advh+dbg_dilh))/
++     &          dmax1(dabs(dbg_divHdirect),1.d0)
++
++            write(*,*) 'alias_cross=',dbg_alias
++            write(*,*) 'closure=',
++     &          (dbg_divHdirect-(dbg_advh+dbg_dilh))-
++     &          dbg_alias
++
++            flush(6)
++          endif
++!
+ !     
+ !     the divergence of the shape function times the velocity shpv(*)
+ !     the convective enthalpy        
+@@ -230,18 +411,105 @@
+           cvel(j1)=0.d0
+         enddo
+ !     
++        dbg_sumN=0.d0
++        dbg_sumgrad=0.d0
++        dbg_sumndiv=0.d0
++        dbg_sumshpv=0.d0
++
+         do i1=1,nope
+           shpv(i1)=shp(1,i1)*vel(1)+shp(2,i1)*vel(2)+
+      &         shp(3,i1)*vel(3)+shp(4,i1)*div
++
++          if(nelem.eq.151141) then
++            dbg_sumN=dbg_sumN+shp(4,i1)
++            dbg_sumgrad=dbg_sumgrad+
++     &        shp(1,i1)*vel(1)+
++     &        shp(2,i1)*vel(2)+
++     &        shp(3,i1)*vel(3)
++            dbg_sumndiv=dbg_sumndiv+shp(4,i1)*div
++            dbg_sumshpv=dbg_sumshpv+shpv(i1)
++          endif
++
++          if(nelem.eq.151141) then
++            write(*,*) '=== DBG_SHPVSPLIT elem=',nelem,
++     &        ' kk=',kk,' loc=',i1,' node=',konl(i1)
++            write(*,*) 'N=',shp(4,i1)
++            write(*,*) 'gradN=',
++     &        shp(1,i1),shp(2,i1),shp(3,i1)
++            write(*,*) 'vel=',vel(1),vel(2),vel(3)
++            write(*,*) 'divv=',div
++            write(*,*) 'gradN_dot_v=',
++     &        shp(1,i1)*vel(1)+
++     &        shp(2,i1)*vel(2)+
++     &        shp(3,i1)*vel(3)
++            write(*,*) 'N_divv=',shp(4,i1)*div
++            write(*,*) 'shpv=',shpv(i1)
++            flush(6)
++
++            if(i1.eq.nope) then
++              write(*,*) '=== DBG_SHPVSUM elem=',nelem,
++     &          ' kk=',kk
++              write(*,*) 'sumN=',dbg_sumN
++              write(*,*) 'sumgrad=',dbg_sumgrad
++              write(*,*) 'sumNdiv=',dbg_sumndiv
++              write(*,*) 'sumshpv=',dbg_sumshpv
++              write(*,*) 'divv=',div
++              write(*,*) 'difference=',dbg_sumshpv-div
++              flush(6)
++            endif
++
++          endif
++          if(((nelem.eq.151141).or.(nelem.eq.151142).or.
++     &        (nelem.eq.347203).or.(nelem.eq.347204)).and.
++     &       (konl(i1).eq.1)) then
++            write(*,*) 'DBG_ENTH elem=',nelem,' loc=',i1,
++     &         ' node=',konl(i1)
++            write(*,*) ' shpv=',shpv(i1),
++     &         ' E=',vconl(0,i1),' p=',voldl(4,i1)
++            write(*,*) ' gradv=',shp(1,i1)*vel(1)+
++     &         shp(2,i1)*vel(2)+shp(3,i1)*vel(3)
++            write(*,*) ' ndiv=',shp(4,i1)*div,' div=',div
++            write(*,*) ' term=',shpv(i1)*
++     &         (vconl(0,i1)+voldl(4,i1))
++          endif
++          if(nelem.eq.151141) then
++            write(*,*) 'DBG_HSPLIT elem=',nelem,' loc=',i1,
++     &        ' node=',konl(i1),
++     &        ' shpv=',shpv(i1),
++     &        ' Ep=',vconl(0,i1)+voldl(4,i1),
++     &        ' term=',shpv(i1)*
++     &        (vconl(0,i1)+voldl(4,i1))
++          endif
+           enthalpy=enthalpy+shpv(i1)*(vconl(0,i1)+voldl(4,i1))
+           do j1=1,3
+             cvel(j1)=cvel(j1)+shpv(i1)*vconl(j1,i1)
+           enddo
++          if((nelem.eq.151141).or.(nelem.eq.151142).or.
++     &       (nelem.eq.151223).or.(nelem.eq.151224).or.
++     &       (nelem.eq.347203).or.(nelem.eq.347204)) then
++            write(*,*) 'DBG_HDECOMP elem=',nelem,
++     &        ' advH=',dbg_advh,' dilH=',dbg_dilh,
++     &        ' sum=',dbg_advh+dbg_dilh,
++     &        ' enthalpy=',enthalpy,' div=',div,
++     &        ' H=',dbg_h
++            flush(6)
++          endif
++!
+         enddo
+ !     
+ !     creating auxiliary variable shps
+ !     
+         do i1=1,nope
++          if(((nelem.eq.151141).or.(nelem.eq.151142).or.
++     &        (nelem.eq.347203).or.(nelem.eq.347204)).and.
++     &       (konl(i1).eq.1)) then
++            write(*,*) 'DBG_SHPS elem=',nelem,' loc=',i1,
++     &        ' N=',shp(4,i1),
++     &        ' stab=',dtimef2*shpv(i1),
++     &        ' sum=',shp(4,i1)+dtimef2*shpv(i1),
++     &        ' shpv=',shpv(i1),' dt2=',dtimef2
++            flush(6)
++          endif
+           shps(i1)=xsjmod*(shp(4,i1)+dtimef2*shpv(i1))
+         enddo
+ !     
+@@ -465,6 +733,23 @@
+         do jj=1,nope
+           ff(4,jj)=ff(4,jj)+
+      &         shp(1,jj)*aux(1)+shp(2,jj)*aux(2)+shp(3,jj)*aux(3)
++          if(((nelem.eq.151141).or.(nelem.eq.151142).or.
++     &        (nelem.eq.347203).or.(nelem.eq.347204)).and.
++     &       (konl(jj).eq.1)) then
++            if(dtimef.lt.4.d-7) then
++              write(*,*) 'DBG_MASSSPLIT elem=',nelem,
++     &          ' local=',jj,' node=',konl(jj),
++     &          ' conv=',xsjmod*
++     &          (shp(1,jj)*rhovel(1)+shp(2,jj)*rhovel(2)+
++     &           shp(3,jj)*rhovel(3)),
++     &          ' pres=',-xsjmod*dtimef*theta1*
++     &          (shp(1,jj)*dpress(1)+shp(2,jj)*dpress(2)+
++     &           shp(3,jj)*dpress(3)),
++     &          ' total=',ff(4,jj),' xsj=',xsj,
++     &          ' dt=',dtimef
++              flush(6)
++            endif
++          endif
+         enddo
+ !     
+ !     3. rhs of the second part of the momentum equation:
+@@ -522,8 +807,40 @@
+ !     determination of the rhs of the energy equations
+ !     
+           do jj=1,nope
++            if(((konl(jj).eq.1).or.(konl(jj).eq.11)).and.
++     &       ((nelem.eq.151141).or.(nelem.eq.151142).or.
++     &        (nelem.eq.347203).or.(nelem.eq.347204).or.
++     &        (nelem.eq.151223).or.(nelem.eq.151224))) then
++              write(*,*) '=== DBG ENERGY ELEM ==='
++              write(*,*) 'elem=',nelem,' local=',jj,
++     &             ' node=',konl(jj)
++              write(*,*) 'conv=',-shps(jj)*enthalpy
++              write(*,*) 'conv_G=',-xsjmod*shp(4,jj)*enthalpy
++              write(*,*) 'conv_SUPG=',-xsjmod*dtimef2*
++     &             shpv(jj)*enthalpy
++              write(*,*) 'diss=',-xsjmod*
++     &             (shp(1,jj)*tv(1)+shp(2,jj)*tv(2)+
++     &              shp(3,jj)*tv(3))
++              write(*,*) 'ff0_before=',ff(0,jj)
++              write(*,*) 'enthalpy=',enthalpy
++              write(*,*) 'shps=',shps(jj),' xsjmod=',xsjmod
++              write(*,*) 'temp=',temp
++            endif
++              dbg_cg(jj)=dbg_cg(jj)-
++     &             xsjmod*shp(4,jj)*enthalpy
++              dbg_cs(jj)=dbg_cs(jj)-
++     &             xsjmod*dtimef2*shpv(jj)*enthalpy
++              dbg_di(jj)=dbg_di(jj)-xsjmod*
++     &             (shp(1,jj)*tv(1)+shp(2,jj)*tv(2)+
++     &              shp(3,jj)*tv(3))
+             ff(0,jj)=ff(0,jj)-shps(jj)*enthalpy-xsjmod*
+      &           (shp(1,jj)*tv(1)+shp(2,jj)*tv(2)+shp(3,jj)*tv(3))
++            if(((konl(jj).eq.1).or.(konl(jj).eq.11)).and.
++     &       ((nelem.eq.151141).or.(nelem.eq.151142).or.
++     &        (nelem.eq.347203).or.(nelem.eq.347204).or.
++     &        (nelem.eq.151223).or.(nelem.eq.151224))) then
++              write(*,*) 'ff0_after=',ff(0,jj)
++            endif
+           enddo
+ !     
+ !     computation of contribution due to body forces
+@@ -1148,5 +1465,20 @@
+ c        write(*,*) nelem,k,(ff(j,k),j=5,6)
+ c      enddo
+ c        endif
++!
++!     DEBUG: balance energético elemental final
++!
++      do jj=1,nope
++        node=konl(jj)
++        if((node.eq.1).or.(node.eq.11)) then
++          dbg_other=ff(0,jj)-dbg_cg(jj)-dbg_cs(jj)-dbg_di(jj)
++          write(*,*) 'DBG_EBREAK elem=',nelem,' node=',node,
++     &      ' cg=',dbg_cg(jj),' supg=',dbg_cs(jj),
++     &      ' diss=',dbg_di(jj),' other=',dbg_other,
++     &      ' ffE=',ff(0,jj)
++          flush(6)
++        endif
++      enddo
++!
+       return
+       end
+diff -ruN a/src/extrapolatefem.f b/src/extrapolatefem.f
+--- a/src/extrapolatefem.f	2026-11-09 20:41:03.496345826 +0100
++++ b/src/extrapolatefem.f	2026-11-09 20:41:03.498409489 +0100
+@@ -31,7 +31,7 @@
+ !
+       integer ipkon(*),inum(*),kon(*),mi(*),ne,indexe,nope,
+      &  nfield,nk,i,j,k,l,ndim,
+-     &  iorienloc,iorien,ielorien(mi(3),*),konl,
++     &  iorienloc,iorien,iorientmp,ielorien(mi(3),*),konl,
+      &  mint3d,m,iflag
+ !
+       real*8 yi(ndim,mi(1),*),yn(nfield,*),field(999,20*mi(3)),a8(8,8),
+@@ -99,7 +99,11 @@
+ !     calculation of the integration point coordinates for
+ !     output in the local system
+ !
+-         if((iorienloc.ne.0).and.(ielorien(1,i).ne.0)) then
++         iorientmp=0
++         if(iorienloc.ne.0) then
++            iorientmp=ielorien(1,i)
++         endif
++         if(iorientmp.ne.0) then
+ !
+            iorien=ielorien(1,i)
+ !     
+diff -ruN a/src/gencontelem_f2f.f b/src/gencontelem_f2f.f
+--- a/src/gencontelem_f2f.f	2026-11-09 20:41:03.507863373 +0100
++++ b/src/gencontelem_f2f.f	2026-11-09 20:41:03.510409487 +0100
+@@ -43,8 +43,10 @@
+      &     iteller,ifaces,jfaces,ifacem,indexel,iloop,iprev,iact,
+      &     imastop(3,*), itriangle(100),ntriangle,ntriangle_,itriold,
+      &     itrinew,id,islavsurf(2,*),itiefac(2,*),nelems,m,mint2d,nopes,
+-     &     igauss,nopem,nodefs(9),indexf,ialeatoric,nmethod
+-!     
++     &     igauss,nopem,nodefs(9),indexf,ialeatoric,nmethod,
++     &     dbg_clear_count,dbg_iit
++      real*8 dbg_minclear,dbg_pz,dbg_plz,dbg_reltime
++!
+       real*8 cg(3,*),straight(16,*),co(3,*),vold(0:mi(2),*),p(3),
+      &     dist,xo(*),yo(*),zo(*),x(*),y(*),z(*),clearini(3,9,*),
+      &     elcon(0:ncmat_,ntmat_,*),weight,theta,harvest,alea,
+@@ -146,9 +148,11 @@
+       endif
+ !     
+       igauss=0
+-!     
++      dbg_clear_count=0
++      dbg_minclear=1.d30
++!
+ !     loop over all active contact ties
+-!     
++!
+       do i=1,ntie
+         if(tieset(1,i)(81:81).ne.'C') cycle
+         imat=int(tietol(2,i))
+@@ -245,36 +249,60 @@
+ !     actual position of the nodes belonging to the
+ !     slave surface
+ !     
++!     WORKAROUND: the +clearini(...)*reltime term below is an extra
++!     gap-ramping adjustment (on top of the real co+vold position)
++!     apparently tied to static's incremental load-application scheme;
++!     under *DYNAMIC it left the computed clear value essentially
++!     frozen near its initial value for the whole step regardless of
++!     actual prescribed motion (confirmed via DBG_MINCLEAR staying at
++!     ~0.955 from start to fraction 1.0). Drop it for nmethod=4 so the
++!     slave position reflects the real current displacement only.
+             if((nope.eq.20).or.(nope.eq.8)) then
+               do m=1,nopes
+                 nodefs(m)=kon(ipkon(nelems)+ifaceq(m,jfaces))
+                 do j=1,3
+-                  xl2(j,m)=co(j,nodefs(m))+clearini(j,m,jj)
+-     &                 *reltime+vold(j,nodefs(m))
++                  if(nmethod.eq.4) then
++                    xl2(j,m)=co(j,nodefs(m))+vold(j,nodefs(m))
++                  else
++                    xl2(j,m)=co(j,nodefs(m))+clearini(j,m,jj)
++     &                   *reltime+vold(j,nodefs(m))
++                  endif
+                 enddo
+               enddo
+             elseif((nope.eq.10).or.(nope.eq.4)) then
+               do m=1,nopes
+                 nodefs(m)=kon(ipkon(nelems)+ifacet(m,jfaces))
+                 do j=1,3
+-                  xl2(j,m)=co(j,nodefs(m))+clearini(j,m,jj)
+-     &                 *reltime+vold(j,nodefs(m))
++                  if(nmethod.eq.4) then
++                    xl2(j,m)=co(j,nodefs(m))+vold(j,nodefs(m))
++                  else
++                    xl2(j,m)=co(j,nodefs(m))+clearini(j,m,jj)
++     &                   *reltime+vold(j,nodefs(m))
++                  endif
+                 enddo
+               enddo
+             elseif(nope.eq.15) then
+               do m=1,nopes
+                 nodefs(m)=kon(ipkon(nelems)+ifacew2(m,jfaces))
+                 do j=1,3
+-                  xl2(j,m)=co(j,nodefs(m))+clearini(j,m,jj)
+-     &                 *reltime+vold(j,nodefs(m))
++                  if(nmethod.eq.4) then
++                    xl2(j,m)=co(j,nodefs(m))+vold(j,nodefs(m))
++                  else
++                    xl2(j,m)=co(j,nodefs(m))+clearini(j,m,jj)
++     &                   *reltime+vold(j,nodefs(m))
++                  endif
+                 enddo
+               enddo
+             else
+               do m=1,nopes
+                 nodefs(m)=kon(ipkon(nelems)+ifacew1(m,jfaces))
+                 do j=1,3
+-                  xl2(j,m)=co(j,nodefs(m))+clearini(j,m,jj)
+-     &                 *reltime+vold(j,nodefs(m))
++                  if(nmethod.eq.4) then
++                    xl2(j,m)=co(j,nodefs(m))+vold(j,nodefs(m))
++                  else
++                    xl2(j,m)=co(j,nodefs(m))+clearini(j,m,jj)
++     &                   *reltime+vold(j,nodefs(m))
++                  endif
+                 enddo
+               enddo
+             endif
+@@ -552,10 +580,20 @@
+                 clear=al(1)*xn(1)+al(2)*xn(2)+al(3)*xn(3)
+ !     
+                 if((nmethod.eq.4).or.(nmethod.eq.2)) then
+-!     
++!
+ !     dynamic calculation
+-!     
+-                  if((clear.gt.0.d0).and.
++!
++!     WORKAROUND: the strict clear.gt.0 (real penetration required)
++!     criterion here deadlocks in scenarios where the surfaces
++!     approach to within a very small positive clearance but never
++!     cross into actual geometric overlap within a converged dynamic
++!     increment (confirmed via extensive debugging: static's more
++!     permissive tolerance-based check below finds contact fine at
++!     the identical geometric configuration where this strict dynamic
++!     check never fires) -- loosen to a small positive tolerance so
++!     dynamic can bootstrap contact the same way static effectively
++!     does, instead of requiring literal interpenetration first.
++                  if((clear.gt.0.05d0).and.
+      &                 (int(elcon(3,1,imat)).ne.4)) then
+                     isol=0
+                   endif
+@@ -622,8 +660,23 @@
+ !     clearance as contact criterion
+ !     (this also applies if no friction is
+ !     defined)
+-!     
+-                          if(clear.gt.0.d0) then
++!
++!     WORKAROUND: this final gate is unconditional for both static
++!     and dynamic, but static effectively bypasses it via the
++!     springarea(2,igauss) ramping adjustment above (populated only
++!     by static-specific logic further up, never for dynamic) --
++!     loosen to the same small tolerance used for the dynamic-only
++!     pre-check so dynamic contact can actually persist once found.
++                          if((dbg_clear_count.eq.0).or.
++     &                         (clear.lt.dbg_minclear)) then
++                            dbg_minclear=clear
++                            dbg_pz=p(3)
++                            dbg_plz=pl(3,1)
++                            dbg_iit=iit
++                            dbg_reltime=reltime
++                          endif
++                          dbg_clear_count=dbg_clear_count+1
++                          if(clear.gt.0.05d0) then
+                             isol=0
+                           else
+                             iact=iact+1
+@@ -639,7 +692,7 @@
+      &                         xstateini(5,1,ne0+igauss)**2+
+      &                         xstateini(6,1,ne0+igauss)**2)
+      &                         .lt.1.d-30).and.
+-     &                         (clear.gt.0.d0)) then
++     &                         (clear.gt.0.05d0)) then
+                             isol=0
+                           else
+                             iact=iact+1
+@@ -800,6 +853,13 @@
+       if(filab(1)(3:3).eq.'C') then
+         close(27)
+       endif
+-!     
++!
++      if(dbg_clear_count.gt.0) then
++        write(*,*) ' DBG_MINCLEAR: n=',dbg_clear_count,
++     &       ' minclear=',dbg_minclear,' pz=',dbg_pz,
++     &       ' plz=',dbg_plz,' iit=',dbg_iit,
++     &       ' reltime=',dbg_reltime
++      endif
++!
+       return
+       end
+diff -ruN a/src/initialcfdfem.f b/src/initialcfdfem.f
+--- a/src/initialcfdfem.f	2026-11-09 20:41:03.517827493 +0100
++++ b/src/initialcfdfem.f	2026-11-09 20:41:03.519718588 +0100
+@@ -263,6 +263,12 @@
+ !     
+         enddo
+ !     ENDDO over sides
++          if((nelem.eq.255445).or.(nelem.eq.255446).or.
++     &       (nelem.eq.255448).or.(nelem.eq.255527).or.
++     &       (nelem.eq.255529).or.(nelem.eq.255530)) then
++            write(*,*) 'DBG_DHEL elem=',nelem,' dhel=',dhel(nelem)
++            flush(6)
++          endif
+ c     write(*,*) nelem,dhel(nelem)
+       enddo
+ !      
+diff -ruN a/src/mafillv1rhs.f b/src/mafillv1rhs.f
+--- a/src/mafillv1rhs.f	2026-11-09 20:41:03.522409484 +0100
++++ b/src/mafillv1rhs.f	2026-11-09 20:41:03.533030294 +0100
+@@ -122,6 +122,18 @@
+      &       sideload,xload,nload,ifreesurface,depth,dgravity,cocon,
+      &       ncocon,ipompc,nodempc,coefmpc,nmpc,ikmpc,ilmpc,iinc,
+      &       theta1,bb,physcon,reltimef,xloadold)
++!
++!     DEBUG: contribucion energética elemental completa
++!
++        do j=1,nope
++          node=kon(indexe+j)
++          if((node.eq.1).or.(node.eq.11)) then
++            write(*,*) 'DBG_ELEM_E node=',node,
++     &        ' elem=',i,' local=',j,' ffE=',ff(0,j)
++            flush(6)
++          endif
++        enddo
++!
+ !     
+ !     distributed forces
+ !     
+diff -ruN a/src/resultsp.f b/src/resultsp.f
+--- a/src/resultsp.f	2026-11-09 20:41:03.536288546 +0100
++++ b/src/resultsp.f	2026-11-09 20:41:03.539881352 +0100
+@@ -31,6 +31,13 @@
+       do i=1,nk
+         if(nactdoh(i).gt.0) then
+           v(i,4)=sol(nactdoh(i))
++          if((i.eq.4441).or.(i.eq.8900)) then
++            write(*,*) '=== DBG RESULTSP ==='
++            write(*,*) 'node=',i
++            write(*,*) 'nactdoh=',nactdoh(i)
++            write(*,*) 'sol=',sol(nactdoh(i))
++            write(*,*) 'v4=',v(i,4)
++          endif
+         else
+           v(i,4)=0.d0
+         endif
+diff -ruN a/src/resultsv1.f b/src/resultsv1.f
+--- a/src/resultsv1.f	2026-11-09 20:41:03.541800105 +0100
++++ b/src/resultsv1.f	2026-11-09 20:41:03.543570779 +0100
+@@ -38,6 +38,12 @@
+                v(j,i)=0.d0
+             endif
+          enddo
++         if((i.eq.1).or.(i.eq.11)) then
++            write(*,*) 'DBG_RESULTSV1 node=',i,
++     &       ' nact=',nactdoh(1,i),nactdoh(2,i),nactdoh(3,i)
++            write(*,*) 'DBG_RESULTSV1 v=',v(1,i),v(2,i),v(3,i)
++            flush(6)
++         endif
+ c         write(*,*) 'sollll ',i,(v(j,i),j=1,3)
+       enddo
+ c      write(*,*) 'sol307',v(1,307),v(2,307),v(3,307)
+diff -ruN a/src/updatecon.f b/src/updatecon.f
+--- a/src/updatecon.f	2026-11-09 20:41:03.546041840 +0100
++++ b/src/updatecon.f	2026-11-09 20:41:03.546409479 +0100
+@@ -31,6 +31,11 @@
+ !     
+       if(ithermal(1).gt.1) then
+         do i=nka,nkb
++          if((i.eq.1).or.(i.eq.11)) then
++            write(*,*) 'DBG_UPDATECON BEFORE E=',vcon(i,0),
++     &        ' Mx=',vcon(i,1),' My=',vcon(i,2),
++     &        ' Mz=',vcon(i,3),' rho=',vcon(i,4)
++          endif
+           vcon(i,0)=vcon(i,0)+v(i,0)
+         enddo
+       endif
+@@ -49,7 +54,26 @@
+ !     explicit compressible: v contains the change in
+ !     density, vcon the density
+ !     
+-          vcon(i,4)=vcon(i,4)+v(i,4)
++          if((vcon(i,4).gt.0.d0).and.
++     &   (vcon(i,4)+v(i,4).le.0.d0)) then
++         write(*,*) '=== DBG RHO CROSS ZERO ==='
++         write(*,*) 'node=',i
++         write(*,*) 'rho_before=',vcon(i,4)
++         write(*,*) 'drho=',v(i,4)
++         write(*,*) 'rho_after=',vcon(i,4)+v(i,4)
++         write(*,*) 'vcon0=',vcon(i,0)
++         write(*,*) 'dv0=',v(i,0)
++      endif
++      vcon(i,4)=vcon(i,4)+v(i,4)
++        if((i.eq.1).or.(i.eq.11)) then
++          write(*,*) 'DBG_UPDATECON AFTER  E=',vcon(i,0),
++     &      ' Mx=',vcon(i,1),' My=',vcon(i,2),
++     &      ' Mz=',vcon(i,3),' rho=',vcon(i,4)
++          write(*,*) 'DBG_UPDATECON INC    dE=',v(i,0),
++     &      ' dMx=',v(i,1),' dMy=',v(i,2),
++     &      ' dMz=',v(i,3),' drho=',v(i,4)
++          flush(6)
++        endif
+         else
+           vold(4,i)=vold(4,i)+v(i,4)
+         endif
+diff -ruN a/src/updatecontpen.f b/src/updatecontpen.f
+--- a/src/updatecontpen.f	2026-11-09 20:41:03.552466852 +0100
++++ b/src/updatecontpen.f	2026-11-09 20:41:03.555752873 +0100
+@@ -512,8 +512,17 @@
+      &               nmastnode(i+1)-nmastnode(i),id)
+                 index1=nmastnode(i)+id
+                 do m=1,3
+-                  xnor(m,l)=xmastnor(m,index1)   
++                  xnor(m,l)=xmastnor(m,index1)
+                 enddo
++                if(itriact.eq.981) then
++                  write(*,*) ' DBG_UPDCONT: itriact=981 l=',l,
++     &                 ' node=',node,' co=',co(1,node),co(2,node),
++     &                 co(3,node),' vold=',vold(1,node),vold(2,node),
++     &                 vold(3,node),' col=',col(1,l),col(2,l),col(3,l)
++                  write(*,*) ' DBG_UPDCONT_NOR: itriact=981 l=',l,
++     &                 ' index1=',index1,' xnor=',xnor(1,l),xnor(2,l),
++     &                 xnor(3,l)
++                endif
+               enddo
+ !     
+ !     center of gravity of the triangles
+@@ -536,6 +545,13 @@
+ !     
+               call straighteq3dpen(col,straight(1,itriact),xnor,
+      &             noeq)
++              if(itriact.eq.981) then
++                write(*,*) ' DBG_UPDCONT_RESULT: itriact=981 cg=',
++     &               cg(1,itriact),cg(2,itriact),cg(3,itriact),
++     &               ' straight=',straight(1,itriact),
++     &               straight(2,itriact),straight(3,itriact),
++     &               straight(4,itriact)
++              endif
+             enddo
+           enddo
+         endif    

@@ -1,0 +1,12 @@
+ Number of contact spring elements=51
+ Determining the structure of the matrix:
+ Using up to 1 cpu(s) for setting up the structure of the matrix.
+ number of equations
+ 2011
+ number of nonzero lower triangular matrix elements
+ 28159
+ Using up to 1 cpu(s) for the stress calculation.
+ Using up to 1 cpu(s) for the energy calculation.
+ Using up to 1 cpu(s) for the symmetric stiffness/mass contributions.
+ Factoring the system of equations using the symmetric spooles solver
+ Using up to 1 cpu(s) for spooles.

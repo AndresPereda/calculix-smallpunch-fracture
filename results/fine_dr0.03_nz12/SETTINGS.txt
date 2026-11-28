@@ -1,0 +1,1 @@
+python3 axi2d.py axi.inp cstiff=100 ig=9 full=1 dens_gdl=1.9e-5 (dr=0.03 nz=12) ; env NOIMPACT=1 DAMCAP=0.995 DDMAX=0.01 DELMAX=1 ; patched ccx 2.23. Completed the full 3 mm stroke; fine-mesh confirmation of run j4.
