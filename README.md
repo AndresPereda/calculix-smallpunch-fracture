@@ -1,5 +1,7 @@
 # Small punch test of a GDL with CalculiX 2.23: fracture by element deletion
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24637705.svg)](https://doi.org/10.5281/zenodo.24637705)
+
 Simulation of the *small punch* test (spherical punch on a thin fuel-cell GDL disc) with **CalculiX 2.23**,
 using Rice-Tracey damage (`*DAMAGE INITIATION, CRITERION=RICETRACEY`) with **element deletion**, so that fracture is
 simulated and the punch can go through the specimen.
@@ -240,6 +242,14 @@ patch -p1 < /path/to/this/repo/patches/ccx-2.23-cfd-debug.patch
 ## Additional documentation
 
 [`docs/Informe_completo_small_punch_CalculiX.pdf`](docs/Informe_completo_small_punch_CalculiX.pdf): full report of the study (in Spanish).
+
+## How to cite
+
+> Pereda, A. (2026). *Small punch test of a GDL with CalculiX 2.23: fracture by element deletion* (v1.0.0). Zenodo.
+> <https://doi.org/10.5281/zenodo.24637741>
+
+`10.5281/zenodo.24637741` identifies version 1.0.0; [`10.5281/zenodo.24637705`](https://doi.org/10.5281/zenodo.24637705)
+always points to the latest version. Machine-readable metadata: [`CITATION.cff`](CITATION.cff).
 
 ## License
 

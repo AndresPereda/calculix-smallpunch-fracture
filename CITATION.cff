@@ -13,6 +13,15 @@ authors:
     affiliation: "Universidad Complutense de Madrid (UCM)"
     orcid: "https://orcid.org/0009-0003-9724-9338"
 version: 1.0.0
+date-released: "2026-11-28"
+doi: 10.5281/zenodo.24637705
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24637705
+    description: "All versions (always resolves to the latest)"
+  - type: doi
+    value: 10.5281/zenodo.24637741
+    description: "Version 1.0.0"
 license: GPL-2.0-only
 repository-code: "https://github.com/AndresPereda/calculix-smallpunch-fracture"
 keywords:
