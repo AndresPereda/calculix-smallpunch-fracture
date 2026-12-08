@@ -1,19 +1,18 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata below."
 type: software
-title: "Small punch test of a GDL with CalculiX 2.23: fracture by element deletion"
+title: "Small punch fracture with CalculiX 2.23: damage and element deletion"
 abstract: >-
-  Patch for CalculiX 2.23 that lets damage-driven (Rice-Tracey) element deletion with contact run to
-  completion in implicit dynamics, with a 2D axisymmetric and a 3D small punch example, modified source
-  files, validation tests against the unpatched program, and reference results. A numerical demonstration:
-  no comparison with experimental data.
+  Fixes to CalculiX 2.23 for Rice-Tracey damage with element deletion, comparison with published small punch
+  tests on P91 steel (2D, and 3D for one thickness), and a numerical study of a fuel-cell GDL disc that is not
+  compared with experiments.
 authors:
   - family-names: Pereda
     given-names: Andrés
     affiliation: "Universidad Complutense de Madrid (UCM)"
     orcid: "https://orcid.org/0009-0003-9724-9338"
-version: 1.0.0
-date-released: "2026-11-28"
+version: 1.1.0
+date-released: "2026-12-08"
 doi: 10.5281/zenodo.24637705
 identifiers:
   - type: doi

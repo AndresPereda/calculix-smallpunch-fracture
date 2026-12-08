@@ -1,0 +1,68 @@
+diff -ruN a/src/move.f b/src/move.f
+--- a/src/move.f	2026-11-29 01:54:05.551194130 +0100
++++ b/src/move.f	2026-11-29 01:54:05.552548190 +0100
+@@ -37,9 +37,9 @@
+ !
+ !     moves a file on disk
+ !
+-#if defined(__INTEL_COMPILER)
+-      use ifport, only: rename
+-#endif
++!#if defined(__INTEL_COMPILER)
++!      use ifport, only: rename
++!#endif
+ !
+       implicit none
+ !
+@@ -146,4 +146,4 @@
+       close(source_unit, status='delete')
+       close(target_unit)
+ !
+-      end
+\ No newline at end of file
++      end
+diff -ruN a/src/readnewmesh.c b/src/readnewmesh.c
+--- a/src/readnewmesh.c	2026-11-29 01:54:05.553793195 +0100
++++ b/src/readnewmesh.c	2026-11-29 01:54:05.555489977 +0100
+@@ -465,7 +465,7 @@
+   *ipkonp=ipkon;*lakonp=lakon;*iamt1p=iamt1;*ipobodyp=ipobody;
+   *iprfnp=iprfn;*konrfnp=konrfn;*ratiorfnp=ratiorfn;
+   
+-  return NULL;
++  return;
+ 
+ }
+ 
+diff -ruN a/src/results.c b/src/results.c
+--- a/src/results.c	2026-11-29 01:54:05.557234472 +0100
++++ b/src/results.c	2026-11-29 01:54:05.558543848 +0100
+@@ -22,6 +22,7 @@
+ #include <pthread.h>
+ #include "CalculiX.h"
+ #include "mortar.h"
++#include "system.h"
+ 
+ static char *lakon1,*matname1,*sideload1;
+ 
+diff -ruN a/src/system.h b/src/system.h
+--- a/src/system.h	1970-01-01 01:00:00.000000000 +0100
++++ b/src/system.h	2026-11-29 01:54:05.560725052 +0100
+@@ -0,0 +1,18 @@
++#ifndef SYSTEM_H
++#define SYSTEM_H
++
++#include <stdlib.h>  /* for atoi and getenv */
++
++#ifndef __linux__
++int sysconf(int numProcessors) {
++    char* envsys = getenv("NUMBER_OF_PROCESSORS");
++
++    if (envsys) {
++        numProcessors = atoi(envsys);
++    }
++
++    return numProcessors;
++}
++#endif
++
++#endif

@@ -1,0 +1,111 @@
+--- a/src/calcdamage.f	2026-11-30 01:01:19.245522982 +0100
++++ b/src/calcdamage.f	2026-11-30 01:01:19.267598652 +0100
+@@ -19,7 +19,7 @@
+       subroutine calcdamage(ipkon,lakon,kon,co,mi,
+      &     thicke,ielmat,ielprop,prop,ne0,ndmat_,ntmat_,
+      &     ndmcon,dmcon,dam,dtime,sti,ithermal,t1,xstate,
+-     &     xstateini,nstate_,vold)
++     &     xstateini,nstate_,vold,iperturb)
+ !     
+ !     calculates the damage due to plastic strain
+ !     
+@@ -51,6 +51,9 @@
+       save firstd,nmaxdel,ddmax
+       data firstd /.true./
+ !
++      integer iperturb(*),nn,m1,m2,m3,iflagd
++      real*8 fdef(3,3),fs(3,3)
++!
+       include "gauss.f"
+ !     
+       if(firstd) then
+@@ -409,6 +412,66 @@
+           skl(1,2)=sti(4,jj,i)
+           skl(1,3)=sti(5,jj,i)
+           skl(2,3)=sti(6,jj,i)
++!
++!         geometrically nonlinear analysis: sti contains the second
++!         Piola-Kirchhoff stress S; the triaxiality needs the true
++!         stress, here F.S.F^T (the factor 1/J cancels in the ratio)
++!
++          if(iperturb(2).eq.1) then
++            iflagd=3
++            nn=nope
++            if(lakonl(1:5).eq.'C3D8R') then
++              call shape8hr(xl,xsj,shp,gs,a)
++            elseif(lakonl(1:5).eq.'C3D8I') then
++              call shape8hu(xi,et,ze,xl,xsj,shp,iflagd)
++              nn=8
++            elseif(nope.eq.20) then
++              call shape20h(xi,et,ze,xl,xsj,shp,iflagd)
++            elseif(nope.eq.8) then
++              call shape8h(xi,et,ze,xl,xsj,shp,iflagd)
++            elseif(nope.eq.10) then
++              call shape10tet(xi,et,ze,xl,xsj,shp,iflagd)
++            elseif(nope.eq.4) then
++              call shape4tet(xi,et,ze,xl,xsj,shp,iflagd)
++            elseif(nope.eq.15) then
++              call shape15w(xi,et,ze,xl,xsj,shp,iflagd)
++            else
++              call shape6w(xi,et,ze,xl,xsj,shp,iflagd)
++            endif
++!
++!           deformation gradient
++!
++            do m1=1,3
++              do m2=1,3
++                fdef(m1,m2)=0.d0
++                if(m1.eq.m2) fdef(m1,m2)=1.d0
++                do m3=1,nn
++                  fdef(m1,m2)=fdef(m1,m2)+
++     &                 vold(m1,konl(m3))*shp(m2,m3)
++                enddo
++              enddo
++            enddo
++!
++            skl(2,1)=skl(1,2)
++            skl(3,1)=skl(1,3)
++            skl(3,2)=skl(2,3)
++            do m1=1,3
++              do m2=1,3
++                fs(m1,m2)=0.d0
++                do m3=1,3
++                  fs(m1,m2)=fs(m1,m2)+fdef(m1,m3)*skl(m3,m2)
++                enddo
++              enddo
++            enddo
++            do m1=1,3
++              do m2=m1,3
++                skl(m1,m2)=0.d0
++                do m3=1,3
++                  skl(m1,m2)=skl(m1,m2)+fs(m1,m3)*fdef(m2,m3)
++                enddo
++              enddo
++            enddo
++          endif
+ !     
+ !     hydrostatic stress
+ !     
+--- a/src/nonlingeo.c	2026-11-30 01:01:19.247289116 +0100
++++ b/src/nonlingeo.c	2026-11-30 01:01:19.268225336 +0100
+@@ -3513,7 +3513,7 @@
+       FORTRAN(calcdamage,(ipkon,lakon,kon,co,mi,thicke,
+ 			  ielmat,ielprop,prop,&ne0,ndmat_,ntmat_,
+ 			  ndmcon,dmcon,dam,&dtime,sti,ithermal,t1,xstate,
+-			  xstateini,nstate_,vold));
++			  xstateini,nstate_,vold,iperturb));
+       markdeadnodes(ipkon,kon,lakon,ne0,*nk);
+     }
+     
+--- a/src/CalculiX.h	2026-11-30 01:01:19.249856240 +0100
++++ b/src/CalculiX.h	2026-11-30 01:01:19.270059659 +0100
+@@ -366,7 +366,8 @@
+ 			 double *prop,ITG *ne0,ITG *ndmat_,ITG *ntmat_,
+ 			 ITG *ndmcon,double *dmcon,double *dam,double *dtime,
+ 			 double *sti,ITG *ithermal,double *t1,double *xstate,
+-			 double *xstateini,ITG *nstate_,double *vold));
++			 double *xstateini,ITG *nstate_,double *vold,
++                           ITG *iperturb));
+ 
+ void FORTRAN(calcdatarget,(ITG *ifront,double *co,ITG *nnfront,
+ 			   ITG *istartfront,ITG *iendfront,ITG *isubsurffront,

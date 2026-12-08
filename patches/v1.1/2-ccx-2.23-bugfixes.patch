@@ -1,0 +1,84 @@
+diff -ruN a/src/extrapolate.f b/src/extrapolate.f
+--- a/src/extrapolate.f	2026-11-29 01:54:05.584319379 +0100
++++ b/src/extrapolate.f	2026-11-29 01:54:05.585479396 +0100
+@@ -44,7 +44,7 @@
+      &  nonei15(3,9),iorienloc,iorien,ielorien(mi(3),*),konl,
+      &  mint3d,m,iflag,jj,ll,ielmat(mi(3),*),ielprop(*),
+      &  nlayer,nopeexp,ilayer,kk,mint2d,nopes,kl,ki,null,
+-     &  itet(4),iwedge(2,9),iforce
++     &  itet(4),iwedge(2,9),iforce,uselocor
+ !
+       real*8 yi(ndim,mi(1),*),yn(nfield,*),field(999,20*mi(3)),a8(8,8),
+      &  a4(4,4),a27(20,27),a9(6,9),a2(6,2),orab(7,*),co(3,*),prop(*),
+@@ -423,8 +423,23 @@
+ !     calculation of the integration point coordinates for
+ !     output in the local system
+ !
+-         if((iorienloc.ne.0).and.
+-     &        ((lakonl(7:8).eq.'LC').or.(ielorien(1,i).ne.0))) then
++!
++!     WORKAROUND: gfortran's .AND. is not guaranteed to short-circuit, so
++!     the original single compound condition here could still evaluate
++!     ielorien(1,i) even when iorienloc.eq.0 -- confirmed via gdb to be
++!     the exact SIGSEGV site (extrapolate.f, this line) once the damage-
++!     softening patch (mechmodel.f/calcdamage.f) was enabled, reproduced
++!     even in a trivial single-element, no-contact test model where every
++!     index is trivially in-bounds, so it was never an array-sizing issue.
++!     Nested ifs guarantee the ielorien(1,i) read only happens once
++!     iorienloc.ne.0 is independently confirmed.
++         uselocor=0
++         if(iorienloc.ne.0) then
++            if((lakonl(7:8).eq.'LC').or.(ielorien(1,i).ne.0)) then
++               uselocor=1
++            endif
++         endif
++         if(uselocor.eq.1) then
+ !
+             if(lakonl(7:8).ne.'LC') then
+                iorien=max(0,ielorien(1,i))
+diff -ruN a/src/readinput.c b/src/readinput.c
+--- a/src/readinput.c	2026-11-29 01:54:05.577071387 +0100
++++ b/src/readinput.c	2026-11-29 01:54:05.578074394 +0100
+@@ -334,6 +334,10 @@
+         FORTRAN(keystart,(&ifreeinp,ipoinp,inp,"MATERIAL",
+                           nline,&ikey));
+       }
++      else if(strcmp1(&buff[0],"*DAMAGEINITIATION")==0){
++        FORTRAN(keystart,(&ifreeinp,ipoinp,inp,"MATERIAL",
++                          nline,&ikey));
++      }
+       else if(strcmp1(&buff[0],"*MATERIAL")==0){
+         FORTRAN(keystart,(&ifreeinp,ipoinp,inp,"MATERIAL",
+                           nline,&ikey));
+diff -ruN a/src/restartread.f b/src/restartread.f
+--- a/src/restartread.f	2026-11-29 01:54:05.579046513 +0100
++++ b/src/restartread.f	2026-11-29 01:54:05.580092125 +0100
+@@ -310,9 +310,9 @@
+ !     damage constants
+ !
+       if(ndmat_.gt.0) then
+-        write(15)(dmcon(i),i=1,(ndmat_+1)*ntmat_*nmat)
+-        write(15)(ndmcon(i),i=1,2*nmat)
+-        write(15)(dam(i),i=1,mi(1)*ne)
++        read(15)(dmcon(i),i=1,(ndmat_+1)*ntmat_*nmat)
++        read(15)(ndmcon(i),i=1,2*nmat)
++        read(15)(dam(i),i=1,mi(1)*ne)
+       endif
+ !     
+ !     density
+diff -ruN a/src/skip.f b/src/skip.f
+--- a/src/skip.f	2026-11-29 01:54:05.581937288 +0100
++++ b/src/skip.f	2026-11-29 01:54:05.583090654 +0100
+@@ -141,9 +141,9 @@
+ !     damage constants
+ !
+       if(ndmat_.gt.0) then
+-        write(15)(r8,i=1,(ndmat_+1)*ntmat_*nmat)
+-        write(15)(i4,i=1,2*nmat)
+-        write(15)(r8,i=1,mi(1)*ne)
++        read(15)(r8,i=1,(ndmat_+1)*ntmat_*nmat)
++        read(15)(i4,i=1,2*nmat)
++        read(15)(r8,i=1,mi(1)*ne)
+       endif
+ !     
+ !     density

@@ -1,0 +1,294 @@
+diff -ruN a/src/calcdamage.f b/src/calcdamage.f
+--- a/src/calcdamage.f	2026-11-29 01:54:05.601595658 +0100
++++ b/src/calcdamage.f	2026-11-29 01:54:05.602642753 +0100
+@@ -42,8 +42,29 @@
+      &     xstate(nstate_,mi(1),*),xstateini(nstate_,mi(1),*),
+      &     dmconloc(ndmat_),That
+ !     
++      integer nmaxdel,idel,kbest,ic,lenv,istv,ncand
++      character*16 cenv
++      logical firstd
++      real*8 ddmax
++      integer, allocatable :: cand(:)
++      real*8, allocatable :: cdam(:)
++      save firstd,nmaxdel,ddmax
++      data firstd /.true./
++!
+       include "gauss.f"
+ !     
++      if(firstd) then
++         firstd=.false.
++         nmaxdel=huge(nmaxdel)
++         call get_environment_variable('DELMAX',cenv,lenv,istv)
++         if(istv.eq.0) read(cenv(1:lenv),*) nmaxdel
++         ddmax=huge(ddmax)
++         call get_environment_variable('DDMAX',cenv,lenv,istv)
++         if(istv.eq.0) read(cenv(1:lenv),*) ddmax
++      endif
++      ncand=0
++      allocate(cand(ne0),cdam(ne0))
++!
+       do i=1,ne0
+ !     
+ !     element must exist and be a volume element
+@@ -535,16 +556,46 @@
+ !     
+ !     damage
+ !     
+-            dam(jj,i)=dam(jj,i)+dpeq/ef
++            dam(jj,i)=dam(jj,i)+min(dpeq/ef,ddmax)
++!
++!           normalised damage for the optional softening in
++!           mechmodel.f (needs *DEPVAR with at least 14 variables)
++!
++            if(nstate_.ge.14)
++     &           xstate(14,jj,i)=min(dam(jj,i)/xlimit,1.d0)
+ !     
+             if(dam(jj,i).gt.xlimit) then
+-              ipkon(i)=-ipkon(i)-2
++              ncand=ncand+1
++              cand(ncand)=i
++              cdam(ncand)=dam(jj,i)
+               exit
+             endif
+           endif
+         enddo
+       enddo
+ !     
++!     delete the most damaged candidates first, at most nmaxdel per
++!     increment; the others are treated in the next increments
++!
++      do idel=1,min(nmaxdel,ncand)
++         kbest=0
++         do ic=1,ncand
++            if(cand(ic).gt.0) then
++               if(kbest.eq.0) then
++                  kbest=ic
++               elseif(cdam(ic).gt.cdam(kbest)) then
++                  kbest=ic
++               endif
++            endif
++         enddo
++         if(kbest.eq.0) exit
++         write(*,*) '*INFO in calcdamage: element deleted: elem=',
++     &        cand(kbest),' dam=',cdam(kbest)
++         ipkon(cand(kbest))=-ipkon(cand(kbest))-2
++         cand(kbest)=0
++      enddo
++      deallocate(cand,cdam)
++!
+       return
+       end
+       
+diff -ruN a/src/checkconvergence.c b/src/checkconvergence.c
+--- a/src/checkconvergence.c	2026-11-29 01:54:05.615450278 +0100
++++ b/src/checkconvergence.c	2026-11-29 01:54:05.616649645 +0100
+@@ -263,7 +263,7 @@
+      on the natural frequency of oscillation of contact elements 
+      Implicit dynamic calculations only */
+ 
+-  if((*nmethod==4)&&(*ithermal<2)&&(*uncoupled==0)&&(iconvergence==1)&&((*ne!=*ne0)||(*neini!=*ne0))){
++  if((*nmethod==4)&&(*ithermal<2)&&(*uncoupled==0)&&(iconvergence==1)&&((*ne!=*ne0)||(*neini!=*ne0))&&(getenv("NOIMPACT")==NULL)){
+ 
+     /* store temporarily the value of emax: in case of forced divergence 
+        emax has to be reset. */
+diff -ruN a/src/gencontelem_n2f.f b/src/gencontelem_n2f.f
+--- a/src/gencontelem_n2f.f	2026-11-29 01:54:05.613233539 +0100
++++ b/src/gencontelem_n2f.f	2026-11-29 01:54:05.614374869 +0100
+@@ -98,6 +98,8 @@
+ !     
+       save indexel
+ !     
++      integer idead
++!
+       include "gauss.f"
+ !     
+ !     debugging file
+@@ -401,6 +403,11 @@
+             if(iit.le.0) springarea(2,j)=0.d0
+           endif
+           node=islavnode(j)
++!
++!         no contact for nodes whose elements were all deleted
++!
++          call isdeadnode(node,idead)
++          if(idead.eq.1) cycle
+ !     
+ !     calculating the area corresponding to the
+ !     slave node; is made up of the area
+diff -ruN a/src/mechmodel.f b/src/mechmodel.f
+--- a/src/mechmodel.f	2026-11-29 01:54:05.604529890 +0100
++++ b/src/mechmodel.f	2026-11-29 01:54:05.606481861 +0100
+@@ -64,6 +64,20 @@
+ !
+       real*8 xstate(nstate_,mi(1),*),xstateini(nstate_,mi(1),*)
+ !
++      logical firstdc
++      real*8 damcap,damfac
++      character*16 cdc
++      integer idc,ldc
++      save firstdc,damcap
++      data firstdc /.true./
++!
++      if(firstdc) then
++         firstdc=.false.
++         damcap=0.d0
++         call get_environment_variable('DAMCAP',cdc,ldc,idc)
++         if(idc.eq.0) read(cdc(1:ldc),*) damcap
++      endif
++!
+       if(kode.gt.0) then
+          call linel(kode,mattyp,beta,emec,stre,stiff,elconloc,
+      &  iorien,orab,pgauss,ncmat_,nalcon,imat,ithermal)
+@@ -95,6 +109,19 @@
+      &           time,ttime,iel,iint,nstate_,mi,eloc,pgauss,nmethod,
+      &           pnewdt,depvisc)
+           endif
++!
++!        gradual softening with the damage of the last increment
++!        (xstate 14, written by calcdamage.f)
++!
++         if((damcap.gt.0.d0).and.(nstate_.ge.14)) then
++            damfac=1.d0-min(xstateini(14,iint,iel),damcap)
++            do j=1,6
++               stre(j)=stre(j)*damfac
++            enddo
++            do j=1,21
++               stiff(j)=stiff(j)*damfac
++            enddo
++         endif
+         elseif(kode.eq.-53) then
+           mattyp=3
+           if(iperturb(2).eq.0) then
+diff -ruN a/src/nonlingeo.c b/src/nonlingeo.c
+--- a/src/nonlingeo.c	2026-11-29 01:54:05.610709443 +0100
++++ b/src/nonlingeo.c	2026-11-29 01:54:05.611985523 +0100
+@@ -20,6 +20,9 @@
+ #include <math.h>
+ #include <stdlib.h>
+ #include "CalculiX.h"
++extern int *g_orph;
++extern int g_norph;
++void markdeadnodes(ITG *ipkon,ITG *kon,char *lakon,ITG ne,ITG nk);
+ #include "mortar.h"
+ #ifdef SPOOLES
+ #include "spooles.h"
+@@ -3351,7 +3354,10 @@
+ 	  ram[k]=0.;
+ 	}
+ 	if(*ithermal!=2){
++	  ITG iorph=0;
+ 	  for(k=0;k<neq[0];++k){
++	    while(iorph<g_norph&&g_orph[iorph]<k) iorph++;
++	    if(iorph<g_norph&&g_orph[iorph]==k) continue;
+ 	    err=fabs(b[k]);
+ 	    if(err>ram[0]){
+ 	      ram[0]=err;
+@@ -3508,6 +3514,7 @@
+ 			  ielmat,ielprop,prop,&ne0,ndmat_,ntmat_,
+ 			  ndmcon,dmcon,dam,&dtime,sti,ithermal,t1,xstate,
+ 			  xstateini,nstate_,vold));
++      markdeadnodes(ipkon,kon,lakon,ne0,*nk);
+     }
+     
+     /* printing the energies (only for dynamic calculations) */
+diff -ruN a/src/spooles.c b/src/spooles.c
+--- a/src/spooles.c	2026-11-29 01:54:05.608182357 +0100
++++ b/src/spooles.c	2026-11-29 01:54:05.609384851 +0100
+@@ -456,6 +456,63 @@
+ FILE *msgFile;
+ struct factorinfo pfi;
+ 
++/* element deletion: nodes all of whose solid elements were deleted ("dead nodes") have no stiffness and
++   no mass left.  Their equations are regularised so that the matrix stays non-singular, their right hand
++   side is zeroed, and they are excluded from the convergence residual and from node-to-surface contact.
++   Nothing of this is active while no element has been deleted. */
++int *g_orph=NULL;
++int g_norph=0;
++static int g_orph_neq=0;
++static char *g_dead=NULL;
++static int g_dead_n=0,g_ndead=0;
++
++static int solid_nope(char *lk)
++{
++    if(lk[0]!='C') return 0;
++    if(lk[3]=='2') return 20;
++    if(lk[3]=='8') return 8;
++    if(lk[3]=='4') return 4;
++    if(lk[3]=='6') return 6;
++    if(lk[3]=='1'&&lk[4]=='0') return 10;
++    if(lk[3]=='1'&&lk[4]=='5') return 15;
++    return 0;
++}
++
++void markdeadnodes(ITG *ipkon,ITG *kon,char *lakon,ITG ne,ITG nk)
++{
++    ITG i,j,nope,idx,n;
++    char *act,*tmp;
++    for(i=0;i<ne;i++){if(ipkon[i]<=-2) break;}
++    if(i==ne) return;                       /* nothing deleted */
++    if(g_dead_n<nk+1){
++        tmp=(char *)calloc(nk+1,1);
++        if(g_dead!=NULL){memcpy(tmp,g_dead,g_dead_n);free(g_dead);}
++        g_dead=tmp;g_dead_n=nk+1;
++    }
++    act=(char *)calloc(nk+1,1);
++    for(i=0;i<ne;i++){
++        if(ipkon[i]<0) continue;
++        nope=solid_nope(&lakon[8*i]);
++        for(j=0;j<nope;j++) act[kon[ipkon[i]+j]]=1;
++    }
++    for(i=0;i<ne;i++){
++        if(ipkon[i]>-2) continue;
++        nope=solid_nope(&lakon[8*i]);
++        idx=-ipkon[i]-2;
++        for(j=0;j<nope;j++){
++            n=kon[idx+j];
++            if(!act[n]&&!g_dead[n]){g_dead[n]=1;g_ndead++;}
++        }
++    }
++    free(act);
++}
++
++void isdeadnode_(ITG *node,ITG *idead)
++{
++    *idead=0;
++    if(g_dead!=NULL&&*node>=0&&*node<g_dead_n&&g_dead[*node]) *idead=1;
++}
++
+ void spooles_factor(double *ad, double *au,  double *adb, double *aub, 
+              double *sigma,ITG *icol, ITG *irow, ITG *neq, ITG *nzs, 
+ 	     ITG *symmetryflag, ITG *inputformat, ITG *nzs3)
+@@ -472,6 +529,22 @@
+ 
+ /*	if(*neq==0) return;*/
+  
++	/* dead-node equations (only after element deletion) */
++	{
++	    int rk;
++	    double rmx=0.;
++	    if(g_orph!=NULL){free(g_orph);g_orph=NULL;}
++	    g_norph=0;g_orph_neq=0;
++	    if(g_ndead>0){
++	        for(rk=0;rk<*neq;rk++){if(fabs(ad[rk])>rmx) rmx=fabs(ad[rk]);}
++	        g_orph=(int *)malloc(sizeof(int)*(*neq+1));
++	        g_orph_neq=*neq;
++	        for(rk=0;rk<*neq;rk++){
++	            if(fabs(ad[rk])<1.e-12*rmx){ad[rk]=rmx;g_orph[g_norph++]=rk;}
++	        }
++	    }
++	}
++
+ 	if ((msgFile = fopen("spooles.out", "a")) == NULL) {
+ 		fprintf(stderr, "\n fatal error in spooles.c"
+ 			"\n unable to open file spooles.out\n");
+@@ -739,6 +812,9 @@
+ 
+ 	{
+ 		int i;
++		if(size==g_orph_neq){
++			for (i = 0; i < g_norph; i++) b[g_orph[i]]=0.;
++		}
+ 		mtxB = DenseMtx_new();
+ 		DenseMtx_init(mtxB, SPOOLES_REAL, 0, 0, size, 1, 1, size);
+ 		DenseMtx_zero(mtxB);

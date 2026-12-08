@@ -43,7 +43,7 @@ with open(D + '/run.log', errors='replace') as f:
         if mm: inc = int(mm.group(1))
         mm = re.match(r'\s*actual step time=([0-9.eE+-]+)', line)
         if mm: t = float(mm.group(1))
-        if 'DBG_ELEMENT_DELETED' in line:
+        if 'DBG_ELEMENT_DELETED' in line or 'element deleted: elem=' in line:     # v1.0.0 / v1.1.0 messages
             e = int(re.search(r'elem=\s*(\d+)', line).group(1))
             dm = float(re.search(r'dam=\s*([0-9.eE+-]+)', line).group(1))
             dele.append((inc, t, e, dm))
